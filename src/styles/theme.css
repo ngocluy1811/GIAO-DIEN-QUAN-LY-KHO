@@ -1,0 +1,77 @@
+:root {
+  --bg-color: #ffffff;
+  --text-color: #1a1a1a;
+  --border-color: #e5e7eb;
+  --header-bg: #ffffff;
+  --sidebar-bg: #f9fafb;
+  --card-bg: #ffffff;
+  --hover-bg: #f3f4f6;
+  --muted-text: #6b7280;
+}
+.dark-theme {
+  --bg-color: #1a1a1a;
+  --text-color: #ffffff;
+  --border-color: #444444;
+  --header-bg: #222222;
+  --sidebar-bg: #2a2a2a;
+  --card-bg: #2d2d2d;
+  --hover-bg: #3a3a3a;
+  --muted-text: #a0a0a0;
+}
+.dark-theme body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+.dark-theme .bg-white {
+  background-color: var(--card-bg) !important;
+}
+.dark-theme .bg-gray-50,
+.dark-theme .bg-gray-100 {
+  background-color: var(--sidebar-bg) !important;
+}
+.dark-theme .text-gray-900,
+.dark-theme .text-gray-800 {
+  color: #e0e0e0 !important;
+}
+.dark-theme .text-gray-700,
+.dark-theme .text-gray-600 {
+  color: #c0c0c0 !important;
+}
+.dark-theme .text-gray-500,
+.dark-theme .text-gray-400 {
+  color: var(--muted-text) !important;
+}
+.dark-theme .border,
+.dark-theme .border-gray-200,
+.dark-theme .border-gray-300 {
+  border-color: var(--border-color) !important;
+}
+.dark-theme input,
+.dark-theme select,
+.dark-theme textarea {
+  background-color: #333333;
+  border-color: #555555;
+  color: #e0e0e0;
+}
+.dark-theme .shadow,
+.dark-theme .shadow-sm,
+.dark-theme .shadow-md,
+.dark-theme .shadow-lg {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Add animation classes */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}
+.animate-scaleIn {
+  animation: scaleIn 0.2s ease-out;
+}

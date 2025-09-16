@@ -1,0 +1,145 @@
+/* Theme styles */
+.theme-light {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9fafb;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --accent-primary: #00A651;
+  --accent-secondary: #FF0099;
+  --border-color: #e5e7eb;
+  --sidebar-bg: #00A651;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: #008a44;
+  --sidebar-active: #007539;
+  --header-bg: #ffffff;
+  --card-bg: #ffffff;
+  --button-primary: #00A651;
+  --button-hover: #008a44;
+  --button-text: #ffffff;
+}
+.theme-dark {
+  --bg-primary: #1f2937;
+  --bg-secondary: #111827;
+  --text-primary: #f9fafb;
+  --text-secondary: #d1d5db;
+  --accent-primary: #00A651;
+  --accent-secondary: #FF0099;
+  --border-color: #374151;
+  --sidebar-bg: #111827;
+  --sidebar-text: #d1d5db;
+  --sidebar-hover: #1f2937;
+  --sidebar-active: #00A651;
+  --header-bg: #1f2937;
+  --card-bg: #1f2937;
+  --button-primary: #00A651;
+  --button-hover: #008a44;
+  --button-text: #ffffff;
+}
+body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  transition: background-color 0.3s, color 0.3s;
+}
+.bg-white {
+  background-color: var(--card-bg);
+}
+.text-gray-700, .text-gray-800, .text-gray-900 {
+  color: var(--text-primary);
+}
+.text-gray-500, .text-gray-600 {
+  color: var(--text-secondary);
+}
+.bg-indigo-800 {
+  background-color: var(--sidebar-bg);
+}
+.text-indigo-200 {
+  color: var(--sidebar-text);
+}
+.hover\:bg-indigo-700:hover {
+  background-color: var(--sidebar-hover);
+}
+.bg-indigo-900 {
+  background-color: var(--sidebar-active);
+}
+.border-indigo-700 {
+  border-color: var(--sidebar-hover);
+}
+.bg-indigo-600, .bg-indigo-700 {
+  background-color: var(--button-primary);
+}
+.hover\:bg-indigo-700:hover {
+  background-color: var(--button-hover);
+}
+.text-indigo-600 {
+  color: var(--accent-primary);
+}
+.text-indigo-800 {
+  color: var(--accent-primary);
+}
+/* Compact mode */
+.compact-mode .sidebar-menu {
+  width: 4rem;
+}
+.compact-mode .sidebar-menu span {
+  display: none;
+}
+.compact-mode .content-area {
+  margin-left: 4rem;
+}
+/* Font size */
+.text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.text-base {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.text-lg {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+/* Socket connection indicator animation */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.socket-indicator {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+/* Typing indicator animation */
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.typing-indicator div {
+  animation: bounce 1.4s infinite ease-in-out;
+}
+.typing-indicator div:nth-child(1) {
+  animation-delay: 0s;
+}
+.typing-indicator div:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing-indicator div:nth-child(3) {
+  animation-delay: 0.4s;
+}
+/* Company logo styles */
+.company-logo {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+}
+.company-logo-large {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}

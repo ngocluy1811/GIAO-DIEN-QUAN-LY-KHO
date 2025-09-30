@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frontend Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Frontend Debug Test</h1>
+    
+    <div>
+        <button onclick="testDirectFetch()">Test Direct Fetch</button>
+        <button onclick="testWithCors()">Test With CORS Headers</button>
+        <button onclick="testApiService()">Test ApiService Logic</button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            console.log(message);
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultDiv.appendChild(div);
+        }
+
+        async function testDirectFetch() {
+            log('🔐 Testing direct fetch...');
+            
+            try {
+                const response = await fetch('http://localhost:5187/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                log(`📥 Response headers: ${JSON.stringify([...response.headers.entries()])}`);
+                
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`);
+                
+                if (data.success) {
+                    log('✅ Login successful!', 'success');
+                } else {
+                    log(`❌ Login failed: ${data.message}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testWithCors() {
+            log('🌐 Testing with CORS headers...');
+            
+            try {
+                const response = await fetch('http://localhost:5187/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Origin': 'http://localhost:5173'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                log(`📥 CORS headers: ${JSON.stringify([...response.headers.entries()].filter(([key]) => key.toLowerCase().includes('access-control')))}`);
+                
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`);
+                
+            } catch (error) {
+                log(`💥 CORS Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testApiService() {
+            log('🔧 Testing ApiService logic...');
+            
+            // Simulate ApiService logic
+            const API_BASE_URL = 'http://localhost:5187/api';
+            
+            try {
+                const url = `${API_BASE_URL}/auth/login`;
+                log(`🌐 Making request to: ${url}`);
+                
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                log(`📥 Response status: ${response.status}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Response error: ${errorText}`, 'error');
+                    throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+                }
+
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`);
+                
+                // Check if response has success property
+                if (data && typeof data === 'object' && 'success' in data) {
+                    if (!data.success) {
+                        log(`❌ Login failed: ${data.message}`, 'error');
+                        throw new Error(data.message || 'Login failed');
+                    }
+                    
+                    log('✅ Login successful!', 'success');
+                    return {
+                        token: data.token,
+                        user: {
+                            id: data.user?.id || 0,
+                            username: data.user?.username || '',
+                            fullName: data.user?.fullName || '',
+                            email: data.user?.email || '',
+                            role: data.user?.role || '',
+                            department: data.user?.departmentName || data.user?.department || ''
+                        }
+                    };
+                } else {
+                    log('❌ Unexpected response format', 'error');
+                    throw new Error('Invalid response format from server');
+                }
+                
+            } catch (error) {
+                log(`💥 ApiService Error: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

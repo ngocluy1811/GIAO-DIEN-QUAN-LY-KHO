@@ -1,19 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { BoxIcon } from 'lucide-react';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
+import Register from './pages/Register';
+import Dashboard from './pages/DashboardWithAPI';
 import WarehouseManagement from './pages/WarehouseManagement';
 import ProductionManagement from './pages/ProductionManagement';
 import EmployeeManagement from './pages/EmployeeManagement';
 import Reports from './pages/Reports';
-import Products from './pages/Products';
+import Products from './pages/ProductsWithAPI';
+import CategoryManagement from './pages/CategoryManagement';
+import SupplierManagement from './pages/SupplierManagement';
+import ProductBatchManagement from './pages/ProductBatchManagement';
+import ImportExportManagement from './pages/ImportExportManagement';
 import Inventory from './pages/Inventory';
 import Alerts from './pages/Alerts';
 import Settings from './pages/Settings';
 import LeaveRequests from './pages/LeaveRequests';
 import NotificationManagement from './pages/NotificationManagement';
 import Attendance from './pages/Attendance';
+import AdminPanel from './pages/AdminPanel';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { UserProvider, useUser } from './context/UserContext';
 import { PermissionProvider, usePermission } from './context/PermissionContext';
@@ -31,69 +36,60 @@ const ProtectedRoute = ({
   children: React.ReactNode;
 }) => {
   const {
-    currentUser
+    currentUser,
+    isInitialized
   } = useUser();
   const {
     canUserAccessRoute
   } = usePermission();
   const location = useLocation();
+  
+  // Show loading while initializing
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
+  
   if (!currentUser) {
     return <Navigate to="/" replace />;
   }
   // Check if user can access this specific route
   const canAccess = canUserAccessRoute(location.pathname);
-  // If user doesn't have permission, redirect to dashboard
+  // If user doesn't have permission, show access denied instead of redirecting
   if (!canAccess && location.pathname !== '/dashboard') {
-    return <Navigate to="/dashboard" replace />;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
+          <p className="text-gray-600 mb-4">You don't have permission to access this page.</p>
+          <button 
+            onClick={() => window.history.back()}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
   }
   // User has permission, render the children
   return <>{children}</>;
 };
 export function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const {
-    currentUser,
-    setCurrentUser,
-    setRole
+    currentUser
   } = useUser();
-  const {
-    addUser,
-    users
-  } = usePermission();
-  // Check if user is already authenticated
-  useEffect(() => {
-    if (currentUser) {
-      setIsAuthenticated(true);
-    } else {
-      setIsAuthenticated(false);
-    }
-  }, [currentUser]);
-  // Mock login function - in a real app, this would validate against a backend
-  const handleLogin = (username: string, password: string, role: string) => {
-    // For demo purposes, any login will work
-    const user = {
-      username,
-      role
-    };
-    setCurrentUser(user);
-    setRole(role);
-    setIsAuthenticated(true);
-    // Add the user to the permission system if they don't already exist
-    const existingUser = users.find(u => u.username === username);
-    if (!existingUser) {
-      // Create a new user in the permission system
-      addUser({
-        username,
-        fullName: username,
-        role: role,
-        department: 'General',
-        status: 'active',
-        isActive: true
-      });
-    }
-    return user;
-  };
-  return <Router>
+  
+  // Use currentUser directly instead of separate isAuthenticated state
+  const isAuthenticated = !!currentUser;
+  
+  return <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <SecurityHeaders />
       <NotificationProvider>
         <Toaster position="top-right" richColors closeButton />
@@ -111,7 +107,8 @@ export function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/demo" element={<DemoPage />} />
-          <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login onLogin={handleLogin} isAuthenticated={isAuthenticated} />} />
+          <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/" replace />} />
+          <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />} />
           <Route path="/dashboard" element={<ProtectedRoute>
                 <DashboardLayout>
                   <Dashboard />
@@ -140,6 +137,26 @@ export function App() {
           <Route path="/products" element={<ProtectedRoute>
                 <DashboardLayout>
                   <Products />
+                </DashboardLayout>
+              </ProtectedRoute>} />
+          <Route path="/categories" element={<ProtectedRoute>
+                <DashboardLayout>
+                  <CategoryManagement />
+                </DashboardLayout>
+              </ProtectedRoute>} />
+          <Route path="/suppliers" element={<ProtectedRoute>
+                <DashboardLayout>
+                  <SupplierManagement />
+                </DashboardLayout>
+              </ProtectedRoute>} />
+          <Route path="/product-batches" element={<ProtectedRoute>
+                <DashboardLayout>
+                  <ProductBatchManagement />
+                </DashboardLayout>
+              </ProtectedRoute>} />
+          <Route path="/import-export" element={<ProtectedRoute>
+                <DashboardLayout>
+                  <ImportExportManagement />
                 </DashboardLayout>
               </ProtectedRoute>} />
           <Route path="/inventory" element={<ProtectedRoute>
@@ -172,6 +189,7 @@ export function App() {
                   <Attendance />
                 </DashboardLayout>
               </ProtectedRoute>} />
+          <Route path="/admin" element={<AdminPanel />} />
           {/* Catch all other routes and redirect to landing page */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -43,15 +43,15 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
   // Editing state
   const [isEditing, setIsEditing] = useState(false);
   useEffect(() => {
-    // Initialize user data with mock data
+    // Initialize user data with real data from currentUser
     setUserData({
-      fullName: currentUser?.username || 'Nguyễn Văn Ngọc',
-      email: 'ngocguy1811@example.com',
-      phone: '0901234567',
-      position: 'Quản trị viên hệ thống',
-      department: 'IT',
-      joinDate: '18/11/2020',
-      lastLogin: '10/05/2023 08:30',
+      fullName: currentUser?.fullName || currentUser?.username || '',
+      email: currentUser?.email || '',
+      phone: '0901234567', // This should come from API
+      position: 'Quản trị viên hệ thống', // This should come from API
+      department: currentUser?.department || 'IT',
+      joinDate: '18/11/2020', // This should come from API
+      lastLogin: '10/05/2023 08:30', // This should come from API
       avatar: ''
     });
   }, [currentUser]);

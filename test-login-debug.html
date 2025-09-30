@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frontend Login Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; }
+        .form-group { margin: 10px 0; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+    <h1>Frontend Login Debug Test</h1>
+    
+    <div class="form-group">
+        <label>Username:</label>
+        <input type="text" id="username" value="admin">
+    </div>
+    
+    <div class="form-group">
+        <label>Password:</label>
+        <input type="password" id="password" value="admin123">
+    </div>
+    
+    <div>
+        <button onclick="testDirectAPI()">Test Direct API Call</button>
+        <button onclick="testWithCORS()">Test With CORS</button>
+        <button onclick="testApiServiceLogic()">Test ApiService Logic</button>
+        <button onclick="testUserContextLogic()">Test UserContext Logic</button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            console.log(message);
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultDiv.appendChild(div);
+        }
+
+        async function testDirectAPI() {
+            log('🔐 Testing direct API call...');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('http://localhost:5187/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                log(`📥 Response headers: ${JSON.stringify([...response.headers.entries()])}`);
+                
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`);
+                
+                if (data.success) {
+                    log('✅ Direct API call successful!', 'success');
+                } else {
+                    log(`❌ Direct API call failed: ${data.message}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 Direct API error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testWithCORS() {
+            log('🌐 Testing with CORS headers...');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('http://localhost:5187/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Origin': 'http://localhost:5173'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                log(`📥 CORS Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                log(`📥 CORS headers: ${JSON.stringify([...response.headers.entries()].filter(([key]) => key.toLowerCase().includes('access-control')))}`);
+                
+                const data = await response.json();
+                log(`📥 CORS Response data: ${JSON.stringify(data, null, 2)}`);
+                
+            } catch (error) {
+                log(`💥 CORS error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testApiServiceLogic() {
+            log('🔧 Testing ApiService logic...');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const API_BASE_URL = 'http://localhost:5187/api';
+            
+            try {
+                const url = `${API_BASE_URL}/auth/login`;
+                log(`🌐 Making request to: ${url}`);
+                
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                log(`📥 Response status: ${response.status}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`❌ Response error: ${errorText}`, 'error');
+                    throw new Error(`HTTP error! status: ${response.status} - ${errorText}`);
+                }
+
+                const data = await response.json();
+                log(`📥 Response data: ${JSON.stringify(data, null, 2)}`);
+                
+                // Check if response has success property
+                if (data && typeof data === 'object' && 'success' in data) {
+                    if (!data.success) {
+                        log(`❌ Login failed: ${data.message}`, 'error');
+                        throw new Error(data.message || 'Login failed');
+                    }
+                    
+                    log('✅ ApiService logic successful!', 'success');
+                    return {
+                        token: data.token,
+                        user: {
+                            id: data.user?.id || 0,
+                            username: data.user?.username || '',
+                            fullName: data.user?.fullName || '',
+                            email: data.user?.email || '',
+                            role: data.user?.role || '',
+                            department: data.user?.departmentName || data.user?.department || ''
+                        }
+                    };
+                } else {
+                    log('❌ Unexpected response format', 'error');
+                    throw new Error('Invalid response format from server');
+                }
+                
+            } catch (error) {
+                log(`💥 ApiService error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testUserContextLogic() {
+            log('👤 Testing UserContext logic...');
+            
+            try {
+                // Simulate UserContext login flow
+                const apiResult = await testApiServiceLogic();
+                
+                if (apiResult) {
+                    log('📥 UserContext: Received API result:', apiResult);
+                    
+                    // Check if response has required properties
+                    if (!apiResult || !apiResult.token || !apiResult.user) {
+                        log('❌ UserContext: Invalid response structure', 'error');
+                        throw new Error('Invalid response from server');
+                    }
+                    
+                    const userData = {
+                        id: apiResult.user.id,
+                        username: apiResult.user.username,
+                        role: apiResult.user.role,
+                        fullName: apiResult.user.fullName,
+                        email: apiResult.user.email,
+                        department: apiResult.user.departmentName || apiResult.user.department || '',
+                        isActive: true
+                    };
+                    
+                    log('👤 UserContext: User data:', userData);
+                    log('✅ UserContext logic successful!', 'success');
+                    
+                    // Simulate localStorage save
+                    localStorage.setItem('token', apiResult.token);
+                    localStorage.setItem('userData', JSON.stringify(userData));
+                    log('💾 Data saved to localStorage');
+                    
+                } else {
+                    log('❌ UserContext: No API result received', 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 UserContext error: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

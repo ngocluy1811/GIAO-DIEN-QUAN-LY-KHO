@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserIcon, UsersIcon, PlusIcon, Search, FilterIcon, CheckIcon, XIcon, ClockIcon, CalendarIcon, FileTextIcon, MailIcon, PhoneIcon, MapPinIcon, BriefcaseIcon, CheckCircleIcon, XCircleIcon, AlertCircleIcon, UserPlusIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react';
 import AttendanceModal from '../components/modals/AttendanceModal';
 import LeaveRequestModal from '../components/modals/LeaveRequestModal';
 import EmployeeFormModal from '../components/modals/EmployeeFormModal';
+import { apiService } from '../services/ApiService';
+import { toast } from 'sonner';
 const EmployeeManagement: React.FC = () => {
   // Filter states
   const [selectedDepartment, setSelectedDepartment] = useState('all');
@@ -15,8 +17,30 @@ const EmployeeManagement: React.FC = () => {
   // Selected employee state
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
   const [viewMode, setViewMode] = useState<'details' | 'attendance' | 'leaves'>('details');
-  // Mock data for employees
-  const employees = [{
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch employees from API
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        setIsLoading(true);
+        const response = await apiService.getEmployees();
+        setEmployees(response);
+      } catch (error) {
+        console.error('Failed to fetch employees:', error);
+        toast.error('Không thể tải danh sách nhân viên');
+        setEmployees([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchEmployees();
+  }, []);
+
+  // Mock data for employees (fallback)
+  const mockEmployees = [{
     id: 'NV1001',
     name: 'Nguyễn Văn A',
     department: 'Kho',

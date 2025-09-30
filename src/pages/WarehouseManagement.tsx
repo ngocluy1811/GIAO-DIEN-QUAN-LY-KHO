@@ -1,12 +1,12 @@
-import React, { useEffect, useState, useId } from 'react';
-import { FilterIcon, PlusIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, RefreshCwIcon, SettingsIcon, ListIcon, GridIcon, UsersIcon, SlashIcon, Search, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, MoveIcon, TrashIcon, LayersIcon, GripIcon, ArrowRightIcon, FolderPlusIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { FilterIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, RefreshCwIcon, SettingsIcon, ListIcon, GridIcon, UsersIcon, SlashIcon, Search, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, MoveIcon, TrashIcon, LayersIcon, GripIcon, FolderPlusIcon, PlusIcon } from 'lucide-react';
 import WarehouseGrid from '../components/warehouse/WarehouseGrid';
 import WarehouseList from '../components/warehouse/WarehouseList';
 import WarehouseStats from '../components/warehouse/WarehouseStats';
 import WarehouseFilters from '../components/warehouse/WarehouseFilters';
 import WarehouseCellDetails from '../components/warehouse/WarehouseCellDetails';
 import ImportModal from '../components/warehouse/ImportModal';
-import ExportModal from '../components/warehouse/ExportModal';
+import CreateExportOrderForm from '../components/warehouse/CreateExportOrderForm';
 import MaintenanceModal from '../components/warehouse/MaintenanceModal';
 import InventoryCheckModal from '../components/warehouse/InventoryCheckModal';
 import WarehouseConfigModal from '../components/modals/WarehouseConfigModal';
@@ -18,6 +18,8 @@ import { usePermission } from '../context/PermissionContext';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { Navigate } from 'react-router-dom';
+import { warehouseService, Warehouse, CreateWarehouseRequest } from '../services/WarehouseService';
+import { apiService } from '../services/ApiService';
 // Define types for warehouse cells and clusters
 type WarehouseCell = {
   id: number;
@@ -34,6 +36,7 @@ type WarehouseCell = {
   dimensions?: string;
   currentAmount?: number;
   maxCapacity?: number;
+  unit?: string;
   temperature?: number;
   humidity?: number;
   lotNumber?: string | null;
@@ -41,6 +44,19 @@ type WarehouseCell = {
   expiryDate?: string | null;
   supplier?: string | null;
   lastUpdated?: string | null;
+  // New fields for realtime updates
+  productName?: string | null;
+  batchNumber?: string | null;
+  ventilation?: string | null;
+  sensorStatus?: string | null;
+  electronicScale?: string | null;
+  activities?: Array<{
+    id: number;
+    activityType: string;
+    description: string;
+    createdAt: string;
+    createdBy: string;
+  }> | [];
   staffResponsible?: Array<{
     id: string;
     name: string;
@@ -73,7 +89,10 @@ const WarehouseManagement: React.FC = () => {
   }
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedWarehouse, setSelectedWarehouse] = useState('Kho A');
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCell, setSelectedCell] = useState<any>(null);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -83,12 +102,13 @@ const WarehouseManagement: React.FC = () => {
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [showProductionControlModal, setShowProductionControlModal] = useState(false);
+  const [showCreateWarehouseModal, setShowCreateWarehouseModal] = useState(false);
   const [filters, setFilters] = useState({
     status: 'all',
     product: 'all',
     capacity: 'all'
   });
-  const warehouses = ['Kho A', 'Kho B', 'Kho C', 'Kho D', 'Kho E'];
+  // warehouses state is now managed by API
   // State for warehouse cells and clusters
   const [warehouseCells, setWarehouseCells] = useState<WarehouseCell[]>([]);
   const [warehouseClusters, setWarehouseClusters] = useState<Cluster[]>([]);
@@ -123,35 +143,153 @@ const WarehouseManagement: React.FC = () => {
   });
   // Store original cell types for restoration
   const [originalCellTypes, setOriginalCellTypes] = useState<Record<number, string>>({});
-  // Initialize mock data on component mount
+  
+  // Fetch warehouses from API on component mount
   useEffect(() => {
-    // Generate mock data for cells if none exist
-    if (warehouseCells.length === 0) {
-      const initialCells = generateMockCells();
-      setWarehouseCells(initialCells);
+    const fetchWarehouses = async () => {
+      try {
+        setLoading(true);
+        // Check if user is authenticated
+        // const token = localStorage.getItem('token');
+        
+        const warehousesData = await warehouseService.getWarehouses();
+        
+        if (Array.isArray(warehousesData) && warehousesData.length > 0) {
+          setWarehouses(warehousesData);
+          setSelectedWarehouse(warehousesData[0].name);
+          setSelectedWarehouseId(warehousesData[0].id);
+          // Load warehouse data
+          await loadWarehouseData(warehousesData[0].id);
+        } else {
+          console.log('No warehouses found in database');
+          setWarehouses([]);
+          setWarehouseCells([]);
+          setWarehouseClusters([]);
+        }
+      } catch (error) {
+        console.error('Failed to fetch warehouses:', error);
+        showNotification('Không thể tải danh sách kho', 'error');
+        setWarehouses([]);
+        setWarehouseCells([]);
+        setWarehouseClusters([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchWarehouses();
+  }, []);
+
+  // Load warehouse data (positions and clusters)
+  const loadWarehouseData = async (warehouseId: number) => {
+    try {
+      
+      if (!warehouseId || isNaN(warehouseId)) {
+        console.error('Invalid warehouse ID:', warehouseId);
+        showNotification('ID kho không hợp lệ', 'error');
+        return;
+      }
+
+      const [warehouseData, positionsData, clustersData] = await Promise.all([
+        warehouseService.getWarehouse(warehouseId).catch(err => {
+          console.warn('Failed to get warehouse data:', err);
+          return null;
+        }),
+        warehouseService.getWarehousePositions(warehouseId).catch(err => {
+          console.warn('Failed to get positions data:', err);
+          return [];
+        }),
+        warehouseService.getWarehouseClusters(warehouseId).catch(err => {
+          console.warn('Failed to get clusters data:', err);
+          return [];
+        })
+      ]);
+      
+      
+      // Convert positions to cells format
+      let cells: WarehouseCell[] = [];
+      
+      // Use ONLY real data from database - no mock data
+      if (Array.isArray(positionsData) && positionsData.length > 0) {
+        cells = positionsData.map((position) => ({
+          id: position.id,
+          code: `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`,
+          type: 'cell' as const,
+          position: { x: position.column - 1, y: position.row - 1 },
+          product: position.productName || null,
+          capacity: position.currentAmount ? Math.round((position.currentAmount / position.maxCapacity) * 100) : 0,
+          status: position.status?.toLowerCase() || 'empty',
+          dimensions: '2.5m x 3m',
+          currentAmount: position.currentAmount || 0,
+          maxCapacity: position.maxCapacity || 1000,
+          temperature: 25 + Math.floor(Math.random() * 5),
+          humidity: 45 + Math.floor(Math.random() * 20),
+          lotNumber: position.batchNumber || null,
+          productionDate: position.productionDate || null,
+          expiryDate: position.expiryDate || null,
+          supplier: position.supplier || null,
+          lastUpdated: position.lastMoved ? new Date(position.lastMoved).toLocaleDateString('vi-VN') : null,
+          staffResponsible: (position as any).assignedStaff ? [{
+            id: '1',
+            name: (position as any).assignedStaff,
+            present: true
+          }] : [],
+          recentActivities: []
+        }));
+      } else if (warehouseData && warehouseData.width && warehouseData.height) {
+        // Generate empty cells based on warehouse dimensions if no position data
+        console.log(`No position data, generating empty cells for ${warehouseData.width}x${warehouseData.height}`);
+        cells = generateCellsFromDimensions(warehouseData.width, warehouseData.height);
+      } else {
+        console.log('No warehouse or position data available');
+        cells = [];
+      }
+      
+      setWarehouseCells(cells);
+      
+      // Convert clusters - handle both array and non-array responses
+      let convertedClusters: Cluster[] = [];
+      
+      if (Array.isArray(clustersData) && clustersData.length > 0) {
+        convertedClusters = clustersData.map(cluster => ({
+          id: cluster.id.toString(),
+          name: cluster.name,
+          color: '#3b82f6', // Default color since API doesn't have color field
+          cells: [] // Will be populated based on positions
+        }));
+      } else {
+        // Create default clusters if none exist
+        convertedClusters = [
+          {
+            id: 'cluster-1',
+            name: 'Khu vực A',
+            color: '#3b82f6',
+            cells: []
+          },
+          {
+            id: 'cluster-2',
+            name: 'Khu vực B',
+            color: '#10b981',
+            cells: []
+          }
+        ];
+      }
+      
+      setWarehouseClusters(convertedClusters);
+      
       // Store original cell types
       const origTypes: Record<number, string> = {};
-      initialCells.forEach(cell => {
+      cells.forEach(cell => {
         origTypes[cell.id] = cell.type;
       });
       setOriginalCellTypes(origTypes);
-      // Generate initial clusters
-      const initialClusters: Cluster[] = [{
-        id: 'cluster-1',
-        name: 'Khu vực A',
-        color: '#3b82f6',
-        cells: [1, 2, 3, 11, 12, 13]
-      }, {
-        id: 'cluster-2',
-        name: 'Khu vực B',
-        color: '#10b981',
-        cells: [88, 89, 98, 99]
-      }];
-      setWarehouseClusters(initialClusters);
-      // Try to load from localStorage
-      loadFromLocalStorage(selectedWarehouse);
+      
+      
+    } catch (error) {
+      console.error('Failed to load warehouse data:', error);
+      showNotification('Không thể tải dữ liệu kho', 'error');
     }
-  }, []);
+  };
   // Auto-hide notifications after delay
   useEffect(() => {
     if (notification.show && !notification.requiresConfirmation) {
@@ -170,6 +308,70 @@ const WarehouseManagement: React.FC = () => {
       loadFromLocalStorage(selectedWarehouse);
     }
   }, [selectedWarehouse]);
+
+  // Listen for warehouse data updates
+  useEffect(() => {
+    const handleWarehouseDataUpdate = () => {
+      // Refresh warehouse data when import/export operations complete
+      const refreshData = async () => {
+        try {
+          // Only refresh cells for the current warehouse
+          if (selectedWarehouseId) {
+            const cellsData = await apiService.get(`/importorders/warehouse-cells/${selectedWarehouseId}`);
+            if (Array.isArray(cellsData)) {
+              // Merge new data with existing data to preserve layout and other properties
+              setWarehouseCells(prevCells => {
+                const updatedCells = prevCells.map(existingCell => {
+                  const updatedCell = cellsData.find((c: any) => c.id === existingCell.id);
+                  if (updatedCell) {
+                    // Merge updated data with existing cell data
+                    return {
+                      ...existingCell,
+                      // Update basic info
+                      currentAmount: updatedCell.currentAmount || existingCell.currentAmount,
+                      capacity: updatedCell.capacity || existingCell.capacity,
+                      status: updatedCell.status || existingCell.status,
+                      // Update product information
+                      productName: updatedCell.productName || existingCell.productName,
+                      batchNumber: updatedCell.batchNumber || existingCell.batchNumber,
+                      productionDate: updatedCell.productionDate || existingCell.productionDate,
+                      expiryDate: updatedCell.expiryDate || existingCell.expiryDate,
+                      supplier: updatedCell.supplier || existingCell.supplier,
+                      lastUpdated: updatedCell.lastUpdated || existingCell.lastUpdated,
+                      // Update environment information
+                      temperature: updatedCell.temperature || existingCell.temperature,
+                      humidity: updatedCell.humidity || existingCell.humidity,
+                      ventilation: updatedCell.ventilation || existingCell.ventilation,
+                      sensorStatus: updatedCell.sensorStatus || existingCell.sensorStatus,
+                      electronicScale: updatedCell.electronicScale || existingCell.electronicScale,
+                      // Update staff information
+                      staffResponsible: updatedCell.staffResponsible || existingCell.staffResponsible,
+                      // Update activities
+                      activities: updatedCell.activities || existingCell.activities || []
+                    };
+                  }
+                  return existingCell;
+                });
+                return updatedCells;
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Error refreshing warehouse data:', error);
+        }
+      };
+      
+      refreshData();
+    };
+
+    // Add event listener
+    window.addEventListener('warehouseDataUpdated', handleWarehouseDataUpdate);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('warehouseDataUpdated', handleWarehouseDataUpdate);
+    };
+  }, [selectedWarehouseId]);
   // Show notification helper
   const showNotification = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'success', requiresConfirmation: boolean = false, onConfirm?: () => void) => {
     setNotification({
@@ -190,59 +392,44 @@ const WarehouseManagement: React.FC = () => {
       show: false
     }));
   };
-  // Generate mock data for cells
-  const generateMockCells = (): WarehouseCell[] => {
-    return Array(100).fill(0).map((_, i) => {
-      const row = Math.floor(i / 10) + 1;
-      const col = i % 10 + 1;
-      const code = `${String.fromCharCode(64 + row)}${col.toString().padStart(2, '0')}`;
-      const capacity = Math.floor(Math.random() * 101);
-      const status = capacity === 0 ? 'empty' : capacity < 40 ? 'low' : capacity < 70 ? 'medium' : capacity < 90 ? 'high' : 'full';
-      return {
-        id: i + 1,
-        code,
-        type: 'cell',
-        position: {
-          x: col - 1,
-          y: row - 1
-        },
-        dimensions: '2.5m x 3m',
-        product: capacity > 0 ? ['NPK 16-16-8', 'Ure', 'DAP', 'Kali', 'Lân', 'Quick'][i % 6] : null,
-        capacity,
-        status,
-        currentAmount: capacity > 0 ? Math.floor(capacity * 10) : 0,
-        maxCapacity: 1000,
-        temperature: 25 + Math.floor(Math.random() * 5),
-        humidity: 45 + Math.floor(Math.random() * 20),
-        lotNumber: capacity > 0 ? `LOT-${2023}-${1000 + i}` : null,
-        productionDate: capacity > 0 ? '2023-05-15' : null,
-        expiryDate: capacity > 0 ? '2025-05-15' : null,
-        supplier: capacity > 0 ? ['Công ty A', 'Công ty B', 'Công ty C'][i % 3] : null,
-        lastUpdated: capacity > 0 ? '15/05/2023 08:30' : null,
-        staffResponsible: capacity > 0 ? [{
-          id: `NV${1000 + i % 5}`,
-          name: ['Nguyễn Văn A', 'Trần Thị B', 'Lê Văn C', 'Phạm Thị D', 'Hoàng Văn E'][i % 5],
-          present: i % 3 !== 0
-        }] : [],
-        recentActivities: capacity > 0 ? [{
-          activity: 'Kiểm kê hàng tồn',
-          time: '15/05/2023 14:30',
-          user: 'Nguyễn Văn Minh',
-          completed: true
-        }, {
-          activity: 'Nhập thêm 100 bao',
-          time: '14/05/2023 09:15',
-          user: 'Trần Thị Hoa',
-          completed: true
-        }, {
-          activity: 'Xuất 50 bao',
-          time: '13/05/2023 16:45',
-          user: 'Lê Văn Tùng',
-          completed: true
-        }] : []
-      };
-    });
+
+  // Generate cells based on warehouse dimensions
+  const generateCellsFromDimensions = (width: number, height: number): WarehouseCell[] => {
+    const cells: WarehouseCell[] = [];
+    
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const id = y * width + x + 1;
+        const code = `${String.fromCharCode(65 + y)}${(x + 1).toString().padStart(2, '0')}`;
+        
+        cells.push({
+          id,
+          code,
+          type: 'cell',
+          position: { x, y },
+          clusterId: null,
+          product: null,
+          capacity: 0,
+          status: 'empty',
+          dimensions: '2.5m x 3m',
+          currentAmount: 0,
+          maxCapacity: 1000,
+          temperature: 25 + Math.floor(Math.random() * 5),
+          humidity: 45 + Math.floor(Math.random() * 20),
+          lotNumber: null,
+          productionDate: null,
+          expiryDate: null,
+          supplier: null,
+          lastUpdated: null,
+          staffResponsible: [],
+          recentActivities: []
+        });
+      }
+    }
+    
+    return cells;
   };
+
   // Save layout to localStorage
   const saveToLocalStorage = (cells: WarehouseCell[], clusters: Cluster[], originalTypes: Record<number, string>, warehouseId: string) => {
     try {
@@ -279,14 +466,14 @@ const WarehouseManagement: React.FC = () => {
             // Create a map of cell IDs to their saved properties
             const savedCellsMap = new Map(savedCells.map((sc: any) => [sc.id, sc]));
             return prevCells.map(cell => {
-              const savedCell = savedCellsMap.get(cell.id);
-              if (savedCell) {
+              const savedCell = savedCellsMap.get(cell.id) as any;
+              if (savedCell && savedCell.type) {
                 // If cell type changed to path or empty, clear product data
                 if (savedCell.type !== 'cell' && cell.type === 'cell') {
                   return {
                     ...cell,
                     type: savedCell.type,
-                    position: savedCell.position,
+                    position: savedCell.position || cell.position,
                     clusterId: savedCell.clusterId,
                     product: null,
                     capacity: 0,
@@ -305,7 +492,7 @@ const WarehouseManagement: React.FC = () => {
                   return {
                     ...cell,
                     type: savedCell.type,
-                    position: savedCell.position,
+                    position: savedCell.position || cell.position,
                     clusterId: savedCell.clusterId
                   };
                 }
@@ -344,11 +531,12 @@ const WarehouseManagement: React.FC = () => {
         return false;
       }
       // Apply capacity filter
-      if (filters.capacity === 'under50' && cell.capacity >= 50) {
+      const capacity = cell.capacity || 0;
+      if (filters.capacity === 'under50' && capacity >= 50) {
         return false;
-      } else if (filters.capacity === '50to80' && (cell.capacity < 50 || cell.capacity > 80)) {
+      } else if (filters.capacity === '50to80' && (capacity < 50 || capacity > 80)) {
         return false;
-      } else if (filters.capacity === 'over80' && cell.capacity <= 80) {
+      } else if (filters.capacity === 'over80' && capacity <= 80) {
         return false;
       }
       // Apply search filter
@@ -359,13 +547,14 @@ const WarehouseManagement: React.FC = () => {
     });
   };
   const filteredCells = filterCells();
-  // Calculate stats
-  const stats = {
+  
+  // Calculate stats for display
+  const calculatedStats = {
     totalCells: warehouseCells.filter(cell => cell.type === 'cell').length,
-    occupiedCells: warehouseCells.filter(cell => cell.type === 'cell' && cell.capacity > 0).length,
-    fullCells: warehouseCells.filter(cell => cell.type === 'cell' && cell.capacity > 90).length,
+    occupiedCells: warehouseCells.filter(cell => cell.type === 'cell' && (cell.capacity || 0) > 0).length,
+    fullCells: warehouseCells.filter(cell => cell.type === 'cell' && (cell.capacity || 0) > 90).length,
     averageCapacity: Math.round(warehouseCells.filter(cell => cell.type === 'cell').reduce((acc, cell) => acc + (cell.capacity || 0), 0) / warehouseCells.filter(cell => cell.type === 'cell').length || 1),
-    alerts: warehouseCells.filter(cell => cell.type === 'cell' && cell.capacity > 90).length
+    alerts: warehouseCells.filter(cell => cell.type === 'cell' && (cell.capacity || 0) > 90).length
   };
   // Handle cell click based on current mode
   const handleCellClick = (cell: any) => {
@@ -373,13 +562,13 @@ const WarehouseManagement: React.FC = () => {
       if (dragModeType === 'transfer') {
         // Transfer mode - select source and target cells for transferring goods
         if (!sourceCell) {
-          // First click selects the source cell
-          if (cell.type === 'cell' && cell.capacity > 0) {
-            setSourceCell(cell);
-            showNotification(`Đã chọn ô nguồn: ${cell.code}`, 'info');
-          } else {
-            showNotification('Vui lòng chọn ô có hàng làm ô nguồn', 'warning');
-          }
+        // First click selects the source cell
+        if (cell.type === 'cell' && (cell.currentAmount || 0) > 0) {
+          setSourceCell(cell);
+          showNotification(`Đã chọn ô nguồn: ${cell.code}`, 'info');
+        } else {
+          showNotification('Vui lòng chọn ô có hàng làm ô nguồn', 'warning');
+        }
         } else {
           // Second click selects the target cell
           if (cell.id !== sourceCell.id && cell.type === 'cell') {
@@ -397,35 +586,13 @@ const WarehouseManagement: React.FC = () => {
       }
     } else {
       // Normal mode, just show cell details
-      setSelectedCell(cell);
+      // Add warehouseId to cell object
+      const cellWithWarehouse = {
+        ...cell,
+        warehouseId: selectedWarehouseId
+      };
+      setSelectedCell(cellWithWarehouse);
     }
-  };
-  // Handle cell position swap/change
-  const handleCellMove = (sourceId: number, targetId: number) => {
-    // Find the source and target cells
-    const sourceCellIndex = warehouseCells.findIndex(cell => cell.id === sourceId);
-    const targetCellIndex = warehouseCells.findIndex(cell => cell.id === targetId);
-    if (sourceCellIndex === -1 || targetCellIndex === -1) return;
-    const sourceCell = warehouseCells[sourceCellIndex];
-    const targetCell = warehouseCells[targetCellIndex];
-    // Swap the positions
-    const updatedCells = [...warehouseCells];
-    const sourcePosition = {
-      ...sourceCell.position
-    };
-    updatedCells[sourceCellIndex] = {
-      ...sourceCell,
-      position: {
-        ...targetCell.position
-      }
-    };
-    updatedCells[targetCellIndex] = {
-      ...targetCell,
-      position: sourcePosition
-    };
-    setWarehouseCells(updatedCells);
-    saveToLocalStorage(updatedCells, warehouseClusters, originalCellTypes, selectedWarehouse);
-    showNotification(`Đã di chuyển ô ${sourceCell.code} đến vị trí của ô ${targetCell.code}`, 'success');
   };
   const handleFilterChange = (name: string, value: string) => {
     setFilters(prev => ({
@@ -434,19 +601,127 @@ const WarehouseManagement: React.FC = () => {
     }));
   };
   // Function to refresh the warehouse data
-  const handleRefresh = () => {
-    // Load the latest data from localStorage
-    loadFromLocalStorage(selectedWarehouse);
-    // Show notification that data has been refreshed
-    showNotification(`Dữ liệu ${selectedWarehouse} đã được làm mới!`, 'info');
+  const handleRefresh = async () => {
+    try {
+      // Load the latest data from API
+      if (selectedWarehouseId) {
+        await loadWarehouseData(selectedWarehouseId);
+      }
+      // Load the latest data from localStorage
+      loadFromLocalStorage(selectedWarehouse);
+      // Show notification that data has been refreshed
+      showNotification(`✅ Dữ liệu ${selectedWarehouse} đã được làm mới từ server!`, 'success');
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+      showNotification('❌ Có lỗi xảy ra khi làm mới dữ liệu!', 'error');
+    }
   };
   // Show config modal with selected warehouse
   const handleShowConfigModal = () => {
     setShowConfigModal(true);
   };
+
+  // Handle create warehouse
+  const handleCreateWarehouse = async (warehouseData: CreateWarehouseRequest) => {
+    try {
+      const response = await warehouseService.createWarehouse(warehouseData);
+      console.log('Create warehouse response:', response);
+      
+      // Handle different response formats
+      let warehouseId: number;
+      let warehouseInfo: any = {};
+      
+      // Check if response indicates failure
+      if (response && (response as any).success === false) {
+        console.error('API returned failure:', (response as any).message);
+        showNotification(`Lỗi từ server: ${(response as any).message}`, 'error');
+        return;
+      }
+      
+      if (response && typeof response === 'object') {
+        // Direct response object
+        warehouseId = (response as any).id || (response as any).warehouseId;
+        warehouseInfo = response;
+      } else if (response && (response as any).data) {
+        // Response with data property
+        warehouseId = (response as any).data.id || (response as any).data.warehouseId;
+        warehouseInfo = (response as any).data;
+      } else {
+        console.error('Unexpected response format:', response);
+        showNotification('Định dạng phản hồi không hợp lệ từ server', 'error');
+        return;
+      }
+      
+      if (!warehouseId || isNaN(warehouseId)) {
+        console.error('No valid warehouse ID found in response:', response);
+        showNotification('Không thể lấy ID kho từ server', 'error');
+        return;
+      }
+      
+      // Create warehouse object with the response data
+      const newWarehouse: Warehouse = {
+        id: warehouseId,
+        name: warehouseInfo.name || warehouseData.name,
+        description: warehouseInfo.description || warehouseData.description,
+        width: warehouseInfo.width || warehouseData.width,
+        height: warehouseInfo.height || warehouseData.height,
+        isActive: warehouseInfo.isActive !== undefined ? warehouseInfo.isActive : true,
+        createdAt: warehouseInfo.createdAt || new Date().toISOString(),
+        updatedAt: undefined
+      };
+      
+      console.log('New warehouse object:', newWarehouse);
+      
+      setWarehouses(prev => [...prev, newWarehouse]);
+      setSelectedWarehouse(newWarehouse.name);
+      setSelectedWarehouseId(newWarehouse.id);
+      setShowCreateWarehouseModal(false);
+      showNotification('Tạo kho mới thành công!', 'success');
+      // Load data for the new warehouse
+      await loadWarehouseData(newWarehouse.id);
+    } catch (error) {
+      console.error('Failed to create warehouse:', error);
+      showNotification('Không thể tạo kho mới', 'error');
+    }
+  };
+
+  // Handle delete warehouse
+  const handleDeleteWarehouse = async () => {
+    if (!selectedWarehouse) return;
+    
+    const currentWarehouse = warehouses.find(w => w.name === selectedWarehouse);
+    if (!currentWarehouse) return;
+
+    try {
+      await warehouseService.deleteWarehouse(currentWarehouse.id);
+      setWarehouses(prev => prev.filter(w => w.id !== currentWarehouse.id));
+      
+      // Switch to first available warehouse
+      const remainingWarehouses = warehouses.filter(w => w.id !== currentWarehouse.id);
+      if (remainingWarehouses.length > 0) {
+        setSelectedWarehouse(remainingWarehouses[0].name);
+        setSelectedWarehouseId(remainingWarehouses[0].id);
+        await loadWarehouseData(remainingWarehouses[0].id);
+      } else {
+        setSelectedWarehouse('');
+        setSelectedWarehouseId(null);
+        setWarehouseCells([]);
+        setWarehouseClusters([]);
+      }
+      
+      showNotification('Xóa kho thành công!', 'success');
+    } catch (error) {
+      console.error('Failed to delete warehouse:', error);
+      showNotification('Không thể xóa kho', 'error');
+    }
+  };
   // Handle grid size change - fixed to correctly handle rows and columns independently
-  const handleGridSizeChange = (rows: number, columns: number) => {
+  const handleGridSizeChange = async (rows: number, columns: number) => {
     console.log(`Grid size changed to ${rows} rows × ${columns} columns`);
+    
+    // Note: Database update is now handled by WarehouseConfigModal
+    // This function only updates the frontend display
+    
     // Generate new grid with specified dimensions
     const newCells: WarehouseCell[] = [];
     // Create a map of existing cells by position for data preservation
@@ -521,8 +796,7 @@ const WarehouseManagement: React.FC = () => {
     setWarehouseClusters(updatedClusters);
     // Save the updated layout to localStorage
     saveToLocalStorage(newCells, updatedClusters, newOriginalTypes, selectedWarehouse);
-    // Show notification of real-time update
-    showNotification(`Kích thước lưới đã được cập nhật thành ${rows} hàng × ${columns} cột`, 'success');
+    // Note: Success notification is now handled by WarehouseConfigModal
   };
   // New functions for the added features
   // Toggle drag mode
@@ -663,14 +937,14 @@ const WarehouseManagement: React.FC = () => {
       showNotification('Vui lòng chọn ô nguồn, ô đích và số lượng hợp lệ', 'error');
       return;
     }
-    if (transferAmount > sourceCell.currentAmount) {
+    if (transferAmount > (sourceCell.currentAmount || 0)) {
       showNotification('Số lượng chuyển không thể lớn hơn số lượng hiện có', 'error');
       return;
     }
     const updatedCells = warehouseCells.map(cell => {
       if (cell.id === sourceCell.id) {
-        const newAmount = cell.currentAmount - transferAmount;
-        const newCapacity = Math.round(newAmount / cell.maxCapacity * 100);
+        const newAmount = (cell.currentAmount || 0) - transferAmount;
+        const newCapacity = Math.round(newAmount / (cell.maxCapacity || 1000) * 100);
         const newStatus = newCapacity === 0 ? 'empty' : newCapacity < 40 ? 'low' : newCapacity < 70 ? 'medium' : newCapacity < 90 ? 'high' : 'full';
         return {
           ...cell,
@@ -747,11 +1021,30 @@ const WarehouseManagement: React.FC = () => {
     saveToLocalStorage(updatedCells, warehouseClusters, originalCellTypes, selectedWarehouse);
     showNotification('Đã chuyển hàng thành công', 'success');
   };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <RefreshCwIcon className="h-8 w-8 animate-spin mx-auto mb-2" />
+          <p>Đang tải dữ liệu kho...</p>
+        </div>
+      </div>
+    );
+  }
+
   return <DndProvider backend={HTML5Backend}>
       <div className="w-full px-4">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-semibold">Quản lý kho hàng</h1>
           <div className="flex space-x-2">
+            {isButtonVisible('btn_create_warehouse') && <button className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center" onClick={() => setShowCreateWarehouseModal(true)}>
+                <PlusIcon className="h-5 w-5 mr-2" />
+                Tạo kho mới
+              </button>}
+            {isButtonVisible('btn_delete_warehouse') && selectedWarehouse && <button className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center" onClick={handleDeleteWarehouse}>
+                <TrashIcon className="h-5 w-5 mr-2" />
+                Xóa kho
+              </button>}
             {isButtonVisible('btn_warehouse_config') && <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center" onClick={handleShowConfigModal}>
                 <SettingsIcon className="h-5 w-5 mr-2" />
                 Tùy chỉnh kho
@@ -811,10 +1104,22 @@ const WarehouseManagement: React.FC = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Kho hàng:
                   </label>
-                  <select className="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" value={selectedWarehouse} onChange={e => setSelectedWarehouse(e.target.value)}>
-                    {warehouses.map(warehouse => <option key={warehouse} value={warehouse}>
-                        {warehouse}
-                      </option>)}
+                  <select className="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" value={selectedWarehouse} onChange={async (e) => {
+                    const warehouseName = e.target.value;
+                    setSelectedWarehouse(warehouseName);
+                    const warehouse = warehouses.find(w => w.name === warehouseName);
+                    if (warehouse) {
+                      setSelectedWarehouseId(warehouse.id);
+                      await loadWarehouseData(warehouse.id);
+                    }
+                  }}>
+                    {Array.isArray(warehouses) && warehouses.length > 0 ? warehouses.map(warehouse => (
+                      <option key={warehouse.id} value={warehouse.name}>
+                        {warehouse.name} ({warehouse.width}x{warehouse.height})
+                      </option>
+                    )) : (
+                      <option key="no-warehouse" value="">Không có kho nào</option>
+                    )}
                   </select>
                 </div>
                 <div>
@@ -839,6 +1144,19 @@ const WarehouseManagement: React.FC = () => {
                       Tìm kiếm:
                     </label>
                     <input type="text" placeholder="Tìm kiếm vị trí, sản phẩm..." className="pl-9 pr-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 w-64" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                  </div>}
+                {/* Refresh button - Only show if user has permission */}
+                {hasPermission('view_warehouse') && <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Làm mới:
+                    </label>
+                    <button 
+                      className="bg-green-50 text-green-700 px-4 py-1.5 rounded-md flex items-center text-sm hover:bg-green-100 transition-colors" 
+                      onClick={handleRefresh}
+                    >
+                      <RefreshCwIcon className="h-4 w-4 mr-1" />
+                      Làm mới sơ đồ
+                    </button>
                   </div>}
               </div>
               <div className="flex space-x-2">
@@ -873,7 +1191,7 @@ const WarehouseManagement: React.FC = () => {
           {showFilters && <WarehouseFilters filters={filters} onFilterChange={handleFilterChange} onClose={() => setShowFilters(false)} />}
         </div>
         {/* Stats */}
-        <WarehouseStats stats={stats} />
+        <WarehouseStats stats={calculatedStats} />
         {/* New feature buttons */}
         <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
           <h3 className="text-sm font-medium text-gray-700 mb-3">
@@ -978,14 +1296,14 @@ const WarehouseManagement: React.FC = () => {
               <span className="flex items-center">
                 <CheckCircleIcon className="h-4 w-4 text-green-500 mr-1" />
                 <span className="text-gray-500">
-                  Có hàng: {filteredCells.filter(c => c.capacity > 0).length}
+                  Có hàng: {filteredCells.filter(c => (c.capacity || 0) > 0).length}
                 </span>
               </span>
               <span className="text-gray-300">|</span>
               <span className="flex items-center">
                 <XCircleIcon className="h-4 w-4 text-gray-500 mr-1" />
                 <span className="text-gray-500">
-                  Trống: {filteredCells.filter(c => c.capacity === 0).length}
+                  Trống: {filteredCells.filter(c => (c.capacity || 0) === 0).length}
                 </span>
               </span>
               <span className="text-gray-300">|</span>
@@ -993,31 +1311,40 @@ const WarehouseManagement: React.FC = () => {
                 <AlertCircleIcon className="h-4 w-4 text-red-500 mr-1" />
                 <span className="text-gray-500">
                   Cảnh báo:{' '}
-                  {filteredCells.filter(c => c.capacity > 90).length}
+                  {filteredCells.filter(c => (c.capacity || 0) > 90).length}
                 </span>
               </span>
             </div>
           </div>
-          {viewMode === 'grid' ? <WarehouseGrid cells={filteredCells} onCellClick={handleCellClick} isDragMode={isDragMode && dragModeType === 'position'} onCellMove={handleCellMove} clusters={warehouseClusters} /> : <WarehouseList cells={filteredCells} onCellClick={handleCellClick} userRole={currentUser?.role || ''} />}
+          {viewMode === 'grid' ? <WarehouseGrid cells={filteredCells} onCellClick={handleCellClick} /> : <WarehouseList cells={filteredCells} onCellClick={handleCellClick} userRole={currentUser?.role || ''} />}
         </div>
         {/* Cell Details Modal */}
         {selectedCell && !isDragMode && <WarehouseCellDetails cell={selectedCell} onClose={() => setSelectedCell(null)} userRole={currentUser?.role || ''} />}
         {/* Import Modal */}
-        {showImportModal && <ImportModal onClose={() => setShowImportModal(false)} warehouse={selectedWarehouse} />}
+        {showImportModal && <ImportModal onClose={() => setShowImportModal(false)} warehouse={selectedWarehouse} warehouseId={selectedWarehouseId || undefined} />}
         {/* Export Modal */}
-        {showExportModal && <ExportModal onClose={() => setShowExportModal(false)} warehouse={selectedWarehouse} />}
+        {showExportModal && <CreateExportOrderForm onClose={() => setShowExportModal(false)} onSuccess={() => setShowExportModal(false)} />}
         {/* Maintenance Modal */}
         {showMaintenanceModal && <MaintenanceModal onClose={() => setShowMaintenanceModal(false)} warehouse={selectedWarehouse} />}
         {/* Inventory Check Modal */}
         {showInventoryCheckModal && <InventoryCheckModal onClose={() => setShowInventoryCheckModal(false)} warehouse={selectedWarehouse} />}
         {/* Warehouse Config Modal */}
-        {showConfigModal && <WarehouseConfigModal onClose={() => setShowConfigModal(false)} onSave={config => {
-        console.log('Saved config:', config);
-        setShowConfigModal(false);
-        showNotification('Đã lưu cấu hình kho thành công!', 'success');
-        // Update grid size
-        handleGridSizeChange(config.gridRows, config.gridColumns);
-      }} warehouse={selectedWarehouse} onGridSizeChange={handleGridSizeChange} />}
+        {showConfigModal && <WarehouseConfigModal 
+          onClose={() => setShowConfigModal(false)} 
+          onSave={async (config) => {
+            console.log('Saved config:', config);
+            setShowConfigModal(false);
+            // Update grid size and reload warehouse data
+            handleGridSizeChange(config.gridRows, config.gridColumns);
+            // Reload warehouse data to get updated cells from database
+            if (selectedWarehouseId) {
+              await loadWarehouseData(selectedWarehouseId);
+            }
+          }} 
+          warehouseId={selectedWarehouseId || undefined} 
+          warehouseData={warehouses.find(w => w.id === selectedWarehouseId)}
+          onGridSizeChange={handleGridSizeChange} 
+        />}
         {/* Permissions Modal */}
         {showPermissionsModal && <PermissionsModal onClose={() => setShowPermissionsModal(false)} onSave={permissionsData => {
         console.log('Saved permissions:', permissionsData);
@@ -1131,8 +1458,7 @@ const WarehouseManagement: React.FC = () => {
                       <p>
                         <span className="font-medium">Số lượng:</span>{' '}
                         {targetCell.currentAmount || 0}{' '}
-                        {targetCell.unit || 'đơn vị'}
-                      </p>
+                        {targetCell.unit || 'đơn vị'}                       </p>
                     </div>
                   </div>
                 </div>
@@ -1140,9 +1466,9 @@ const WarehouseManagement: React.FC = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Số lượng cần chuyển:
                   </label>
-                  <input type="number" min="1" max={sourceCell.currentAmount} value={transferAmount} onChange={e => setTransferAmount(parseInt(e.target.value) || 0)} className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input type="number" min="1" max={sourceCell.currentAmount || 0} value={transferAmount} onChange={e => setTransferAmount(parseInt(e.target.value) || 0)} className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   <p className="text-sm text-gray-500 mt-1">
-                    Tối đa: {sourceCell.currentAmount}{' '}
+                    Tối đa: {sourceCell.currentAmount || 0}{' '}
                     {sourceCell.unit || 'đơn vị'}
                   </p>
                 </div>
@@ -1155,10 +1481,74 @@ const WarehouseManagement: React.FC = () => {
               }} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
                     Hủy
                   </button>
-                  <button onClick={handleTransferGoods} disabled={transferAmount <= 0 || transferAmount > sourceCell.currentAmount} className={`px-4 py-2 bg-blue-600 text-white rounded-md ${transferAmount <= 0 || transferAmount > sourceCell.currentAmount ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}`}>
+                  <button onClick={handleTransferGoods} disabled={transferAmount <= 0 || transferAmount > (sourceCell.currentAmount || 0)} className={`px-4 py-2 bg-blue-600 text-white rounded-md ${transferAmount <= 0 || transferAmount > (sourceCell.currentAmount || 0) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-700'}`}>
                     Xác nhận chuyển
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>}
+
+        {/* Create Warehouse Modal */}
+        {showCreateWarehouseModal && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+              <div className="p-6">
+                <h2 className="text-lg font-semibold mb-4">Tạo kho mới</h2>
+                <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.target as HTMLFormElement);
+              const warehouseData: CreateWarehouseRequest = {
+                name: formData.get('name') as string,
+                description: formData.get('description') as string,
+                address: formData.get('address') as string,
+                width: parseInt(formData.get('width') as string) || 10,
+                height: parseInt(formData.get('height') as string) || 4
+              };
+              handleCreateWarehouse(warehouseData);
+            }}>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Tên kho
+                      </label>
+                      <input type="text" name="name" required className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Mô tả
+                      </label>
+                      <textarea name="description" rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Địa chỉ
+                      </label>
+                      <input type="text" name="address" required className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Số cột
+                        </label>
+                        <input type="number" name="width" min="1" max="20" defaultValue={10} required className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Số hàng
+                        </label>
+                        <input type="number" name="height" min="1" max="20" defaultValue={4} required className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex justify-end space-x-3 mt-6">
+                    <button type="button" onClick={() => setShowCreateWarehouseModal(false)} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+                      Hủy
+                    </button>
+                    <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                      Tạo kho
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>}
@@ -1166,3 +1556,9 @@ const WarehouseManagement: React.FC = () => {
     </DndProvider>;
 };
 export default WarehouseManagement;
+
+
+
+
+
+

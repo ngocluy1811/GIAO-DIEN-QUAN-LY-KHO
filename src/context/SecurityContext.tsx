@@ -34,10 +34,10 @@ export const SecurityProvider: React.FC<{
   const [lastLogin, setLastLogin] = useState<string | null>(null);
   const [lastFailedAttempts, setLastFailedAttempts] = useState(0);
   const [isSessionLocked, setIsSessionLocked] = useState(false);
-  const [sessionLockPin, setSessionLockPin] = useState('1234'); // Mã PIN mặc định
-  // Giả lập IP và User Agent
-  const mockIpAddress = '192.168.1.100';
-  const mockUserAgent = navigator.userAgent;
+  const [sessionLockPin, setSessionLockPin] = useState(''); // Mã PIN mặc định
+  // Get real IP and User Agent
+  const realIpAddress = 'Unknown';
+  const realUserAgent = navigator.userAgent;
   // Khởi tạo dữ liệu đăng nhập khi user thay đổi
   useEffect(() => {
     if (currentUser) {
@@ -52,8 +52,8 @@ export const SecurityProvider: React.FC<{
       timestamp: new Date(),
       user: currentUser?.username || null,
       action,
-      ipAddress: mockIpAddress,
-      userAgent: mockUserAgent
+      ipAddress: realIpAddress,
+      userAgent: realUserAgent
     };
     setSecurityLogs(prev => [newLog, ...prev].slice(0, 1000)); // Giới hạn 1000 log gần nhất
     // Trong thực tế, gửi log này đến server

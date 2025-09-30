@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import LoginModal from '../components/auth/LoginModal';
-import { BarChartIcon, BoxIcon, CheckCircleIcon, ChevronRightIcon, ClipboardListIcon, ClockIcon, GlobeIcon, LineChartIcon, LockIcon, PackageIcon, ShieldCheckIcon, TruckIcon, UsersIcon } from 'lucide-react';
+import { BarChartIcon, BoxIcon, ClipboardListIcon, ClockIcon, GlobeIcon, LineChartIcon, LockIcon, PackageIcon, ShieldCheckIcon, TruckIcon, UsersIcon } from 'lucide-react';
 const LandingPage: React.FC = () => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [currentTestimonial, setCurrentTestimonial] = useState(0);

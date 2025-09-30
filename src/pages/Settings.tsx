@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/Tabs';
-import { SettingsIcon, UsersIcon, BellIcon, ShieldIcon, GlobeIcon, PaletteIcon, DatabaseIcon, LifeBuoyIcon, ServerIcon, EyeOffIcon, EyeIcon, WarehouseIcon, BoxIcon, LayoutDashboardIcon, ClipboardListIcon, ActivityIcon } from 'lucide-react';
+import { SettingsIcon, UsersIcon, BellIcon, ShieldIcon, PaletteIcon, DatabaseIcon, LifeBuoyIcon, ServerIcon, EyeOffIcon, EyeIcon, WarehouseIcon, BoxIcon, LayoutDashboardIcon, ClipboardListIcon, ActivityIcon } from 'lucide-react';
 import UserManagement from '../components/settings/UserManagement';
 import RoleManagement from '../components/settings/RoleManagement';
 import NotificationSettings from '../components/settings/NotificationSettings';
@@ -32,6 +32,12 @@ const Settings = () => {
     toggleSettingsPermissions,
     hasPermission
   } = usePermission();
+
+  // Add missing state for products
+  const [isProductsHidden, setIsProductsHidden] = useState(false);
+  const toggleProductsPermissions = () => {
+    setIsProductsHidden(!isProductsHidden);
+  };
   const handleToggleWarehousePermissions = () => {
     toggleWarehousePermissions();
     if (isWarehouseHidden) {

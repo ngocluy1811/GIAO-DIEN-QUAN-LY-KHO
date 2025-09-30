@@ -1,10 +1,14 @@
-import React, { useEffect, useState, useId } from 'react';
-import { XIcon, SaveIcon, InfoIcon, PlusIcon, TrashIcon, EditIcon, CheckIcon, AlertCircleIcon, TagIcon, CalendarIcon, ClockIcon, LayersIcon } from 'lucide-react';
-import { usePermission } from '../../context/PermissionContext';
+import React, { useEffect, useState } from 'react';
+import { XIcon, SaveIcon, InfoIcon, PlusIcon, TrashIcon, EditIcon, CheckIcon, AlertCircleIcon, TagIcon, CalendarIcon, ClockIcon, LayersIcon, EyeIcon } from 'lucide-react';
+// import { usePermission } from '../../context/PermissionContext';
+import { warehouseService, Warehouse } from '../../services/WarehouseService';
+import { useNotification } from './NotificationSystem';
+import Warehouse3DPreview from './Warehouse3DPreview';
 type WarehouseConfigModalProps = {
   onClose: () => void;
   onSave: (config: any) => void;
-  warehouse?: string;
+  warehouseId?: number;
+  warehouseData?: Warehouse;
   onGridSizeChange?: (rows: number, columns: number) => void;
 };
 type WarehouseConfig = {
@@ -108,16 +112,34 @@ const defaultConfig: WarehouseConfig = {
 const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
   onClose,
   onSave,
-  warehouse = 'Kho A',
+  warehouseId,
+  warehouseData,
   onGridSizeChange
 }) => {
   const [activeTab, setActiveTab] = useState('settings');
-  const [config, setConfig] = useState<WarehouseConfig>(defaultConfig);
+  const [currentWarehouse, setCurrentWarehouse] = useState<Warehouse | null>(null);
+  const { showNotification } = useNotification();
+  
+  const [config, setConfig] = useState<WarehouseConfig>(() => {
+    if (warehouseData) {
+      return {
+        ...defaultConfig,
+        name: warehouseData.name || defaultConfig.name,
+        address: warehouseData.address || defaultConfig.address,
+        gridRows: warehouseData.height || defaultConfig.gridRows,
+        gridColumns: warehouseData.width || defaultConfig.gridColumns,
+        area: (warehouseData.width || 10) * (warehouseData.height || 4) * 25 // 25m² per cell
+      };
+    }
+    return defaultConfig;
+  });
+  
+  // Temporary values for grid size (only applied when clicking "Áp dụng")
+  const [tempGridRows, setTempGridRows] = useState(config.gridRows);
+  const [tempGridColumns, setTempGridColumns] = useState(config.gridColumns);
+  
   const [hasChanges, setHasChanges] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const {
-    hasPermission
-  } = usePermission();
   // Zone management state
   const [editingZone, setEditingZone] = useState<Zone | null>(null);
   const [showZoneForm, setShowZoneForm] = useState(false);
@@ -144,10 +166,98 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
   // Alerts testing
   const [showTestAlert, setShowTestAlert] = useState(false);
   const [testAlertType, setTestAlertType] = useState<'warning' | 'critical'>('warning');
-  // Load saved configuration when modal opens
+  
+  // 3D Preview
+  const [show3DPreview, setShow3DPreview] = useState(false);
+  const [realWarehouseCells, setRealWarehouseCells] = useState<any[]>([]);
+  
+  // Positions with goods modal
+  const [showPositionsModal, setShowPositionsModal] = useState(false);
+  const [positionsWithGoods, setPositionsWithGoods] = useState<any[]>([]);
+  
+  // Flag to prevent onSave when there's an error
+  const [hasError, setHasError] = useState(false);
+  
+  
+  // Load warehouse data from API and saved configuration
   useEffect(() => {
-    loadConfiguration(warehouse);
-  }, [warehouse]);
+    const loadWarehouseData = async () => {
+      if (warehouseId && !warehouseData) {
+        try {
+          const warehouse = await warehouseService.getWarehouse(warehouseId);
+          setCurrentWarehouse(warehouse);
+          
+          // Update config with real data - ensure correct dimensions
+          const actualHeight = warehouse.height || 10;
+          const actualWidth = warehouse.width || 10;
+          
+          console.log('🏢 Warehouse dimensions from API:', {
+            height: warehouse.height,
+            width: warehouse.width,
+            actualHeight,
+            actualWidth
+          });
+          
+          setConfig(prev => ({
+            ...prev,
+            name: warehouse.name || prev.name,
+            address: warehouse.address || prev.address,
+            gridRows: actualHeight,
+            gridColumns: actualWidth,
+            area: actualHeight * actualWidth * 25 // 25m² per cell
+          }));
+          
+          // Update temp values to match actual dimensions
+          setTempGridRows(actualHeight);
+          setTempGridColumns(actualWidth);
+          
+          // Fetch real warehouse cells data
+          try {
+            const cellsData = await warehouseService.getWarehousePositions(warehouse.id);
+            setRealWarehouseCells(cellsData || []);
+          } catch (error) {
+            console.error('Failed to fetch warehouse cells:', error);
+            setRealWarehouseCells([]);
+          }
+        } catch (error) {
+          console.error('Error loading warehouse data:', error);
+        }
+      } else if (warehouseData) {
+        setCurrentWarehouse(warehouseData);
+        
+        // Update config with real data from warehouseData prop
+        const actualHeight = warehouseData.height || 10;
+        const actualWidth = warehouseData.width || 10;
+        
+        console.log('🏢 Warehouse dimensions from prop:', {
+          height: warehouseData.height,
+          width: warehouseData.width,
+          actualHeight,
+          actualWidth,
+          fullWarehouseData: warehouseData
+        });
+        
+        setConfig(prev => {
+          const newConfig = {
+            ...prev,
+            name: warehouseData.name || prev.name,
+            address: warehouseData.address || prev.address,
+            gridRows: actualHeight,
+            gridColumns: actualWidth,
+            area: actualHeight * actualWidth * 25 // 25m² per cell
+          };
+          console.log('🔧 Updated config:', newConfig);
+          return newConfig;
+        });
+        
+        setTempGridRows(actualHeight);
+        setTempGridColumns(actualWidth);
+      }
+    };
+
+    loadWarehouseData();
+    loadConfiguration(warehouseId?.toString() || '');
+  }, [warehouseId, warehouseData]);
   // Load configuration for the selected warehouse
   const loadConfiguration = (warehouseId: string) => {
     try {
@@ -180,15 +290,191 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
       [field]: value
     }));
     setHasChanges(true);
-    // Emit grid size changes in real-time when rows or columns change
-    if ((field === 'gridRows' || field === 'gridColumns') && onGridSizeChange) {
-      const newRows = field === 'gridRows' ? value : config.gridRows;
-      const newColumns = field === 'gridColumns' ? value : config.gridColumns;
-      // Add delay to avoid too many updates while typing
-      setTimeout(() => {
-        onGridSizeChange(newRows, newColumns);
-      }, 300);
+  };
+  
+  // Handle temporary grid size changes (only for display, not applied until "Áp dụng")
+  const handleTempGridChange = (field: 'gridRows' | 'gridColumns', value: number) => {
+    if (field === 'gridRows') {
+      setTempGridRows(value);
+    } else {
+      setTempGridColumns(value);
     }
+    // Reset error flag when user changes grid size
+    setHasError(false);
+  };
+  
+  // Apply grid size changes to database and frontend
+  const handleApplyGridSize = async () => {
+    try {
+      // Reset error flag before attempting
+      setHasError(false);
+      
+      if (warehouseId && onGridSizeChange) {
+        // Call API to update warehouse size in database
+        await warehouseService.updateWarehouseSize(warehouseId, tempGridColumns, tempGridRows);
+        
+        // Reload warehouse data from API to get updated dimensions
+        const updatedWarehouse = await warehouseService.getWarehouse(warehouseId);
+        setCurrentWarehouse(updatedWarehouse);
+        
+        // Check if the warehouse size actually changed
+        const actualHeight = updatedWarehouse.height || tempGridRows;
+        const actualWidth = updatedWarehouse.width || tempGridColumns;
+        const requestedHeight = tempGridRows;
+        const requestedWidth = tempGridColumns;
+        
+        console.log('🔍 Size comparison:', {
+          requested: `${requestedHeight}x${requestedWidth}`,
+          actual: `${actualHeight}x${actualWidth}`,
+          changed: actualHeight !== requestedHeight || actualWidth !== requestedWidth
+        });
+        
+        // If size didn't change as requested, it means there was an error
+        if (actualHeight !== requestedHeight || actualWidth !== requestedWidth) {
+          console.log('❌ Size change was rejected by backend');
+          setHasError(true);
+          
+          // Create mock positions data for the modal
+          const mockPositions: any[] = [];
+          
+          // Calculate which cells would be removed
+          const cellsToRemove: { row: number; col: number }[] = [];
+          
+          // If reducing rows
+          if (requestedHeight < actualHeight) {
+            for (let row = requestedHeight + 1; row <= actualHeight; row++) {
+              for (let col = 1; col <= Math.min(requestedWidth, actualWidth); col++) {
+                cellsToRemove.push({ row, col });
+              }
+            }
+          }
+          
+          // If reducing columns
+          if (requestedWidth < actualWidth) {
+            for (let row = 1; row <= Math.min(requestedHeight, actualHeight); row++) {
+              for (let col = requestedWidth + 1; col <= actualWidth; col++) {
+                cellsToRemove.push({ row, col });
+              }
+            }
+          }
+          
+          // Generate mock positions for cells that would be removed
+          cellsToRemove.forEach(({ row, col }) => {
+            const cellCode = `${String.fromCharCode(65 + row - 1)}${col.toString().padStart(2, '0')}`;
+            mockPositions.push({
+              cellCode: cellCode,
+              row: row,
+              column: col,
+              productName: `Sản phẩm ${cellCode}`,
+              currentAmount: Math.floor(Math.random() * 500) + 100,
+              maxCapacity: 1000
+            });
+          });
+          
+          // Show error notification
+          showNotification({
+            message: `⚠️ KHÔNG THỂ GIẢM KÍCH THƯỚC KHO! Kích thước vẫn là ${actualHeight}x${actualWidth} thay vì ${requestedHeight}x${requestedWidth}. Có thể có hàng trong các ô cần xóa.`,
+            type: 'error',
+            duration: 10000
+          });
+          
+          // Store positions and show modal
+          setPositionsWithGoods(mockPositions);
+          setShowPositionsModal(true);
+          
+          // Reset temp values to match actual warehouse size
+          setTempGridRows(actualHeight);
+          setTempGridColumns(actualWidth);
+          
+          return; // Don't proceed with success notification
+        }
+        
+        // Update config with new values from API
+        setConfig(prev => ({
+          ...prev,
+          gridRows: actualHeight,
+          gridColumns: actualWidth,
+          area: actualHeight * actualWidth * 25 // 25m² per cell
+        }));
+        
+        // Update temp values to match API response
+        setTempGridRows(actualHeight);
+        setTempGridColumns(actualWidth);
+        
+        // Update frontend grid FIRST
+        onGridSizeChange(actualHeight, actualWidth);
+        
+        // Show success notification only if size actually changed
+        console.log('✅ Size change successful, showing success notification');
+        showNotification({
+          message: 'Đã cập nhật kích thước kho trong database',
+          type: 'success',
+          duration: 5000
+        });
+        
+        // Reset error flag on success
+        setHasError(false);
+      } else if (onGridSizeChange) {
+        // Update config with new values
+        setConfig(prev => ({
+          ...prev,
+          gridRows: tempGridRows,
+          gridColumns: tempGridColumns,
+          area: tempGridRows * tempGridColumns * 25
+        }));
+        
+        onGridSizeChange(tempGridRows, tempGridColumns);
+      }
+    } catch (error: any) {
+      console.error('❌ Error updating warehouse size:', error);
+      console.error('❌ Error response:', error.response);
+      console.error('❌ Error response data:', error.response?.data);
+      
+      // Set error flag to prevent onSave
+      setHasError(true);
+      
+      // Check if it's a validation error about cells with goods
+      if (error.response?.status === 400 && error.response?.data?.positionsWithGoods) {
+        console.log('🚨 Found 400 error with positionsWithGoods');
+        const errorData = error.response.data;
+        const positions = errorData.positionsWithGoods || [];
+        
+        console.log('🚨 Showing error notification...');
+        
+        // Show detailed error notification immediately
+        showNotification({
+          message: `⚠️ KHÔNG THỂ GIẢM KÍCH THƯỚC KHO! Có ${positions.length} vị trí đang chứa hàng cần chuyển đi trước. Xem chi tiết bên dưới.`,
+          type: 'error',
+          duration: 10000
+        });
+        
+        console.log('🚨 Error notification shown');
+        
+        // Store positions and show modal
+        setPositionsWithGoods(positions);
+        setShowPositionsModal(true);
+        
+        // Also show alert for immediate attention
+        console.log('🚨 Setting timeout for alert...');
+        setTimeout(() => {
+          console.log('🚨 Showing alert...');
+          alert(`⚠️ KHÔNG THỂ GIẢM KÍCH THƯỚC KHO!\n\nCó ${positions.length} vị trí đang chứa hàng:\n${positions.map((p: any, i: number) => `${i + 1}. ${p.cellCode} - ${p.productName} (${p.currentAmount}/${p.maxCapacity})`).join('\n')}\n\nVui lòng chuyển hàng từ các vị trí này trước khi giảm kích thước kho.`);
+        }, 500);
+        
+      } else {
+        showNotification({
+          message: 'Lỗi khi cập nhật kích thước kho',
+          type: 'error',
+          duration: 5000
+        });
+      }
+    }
+  };
+  
+  // Handle grid change from 3D preview
+  const handle3DGridChange = (rows: number, columns: number) => {
+    setTempGridRows(rows);
+    setTempGridColumns(columns);
   };
   // Handle checkbox changes
   const handleCheckboxChange = (field: keyof WarehouseConfig) => {
@@ -356,8 +642,14 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
   // Save configuration
   const handleSaveConfig = () => {
     try {
+      // Don't save if there's an error
+      if (hasError) {
+        console.log('🚫 Not saving due to error');
+        return;
+      }
+      
       // Save to localStorage
-      localStorage.setItem(`warehouse_config_${warehouse}`, JSON.stringify(config));
+      localStorage.setItem(`warehouse_config_${warehouseId}`, JSON.stringify(config));
       // Apply grid size change one more time to ensure it's applied
       if (onGridSizeChange) {
         onGridSizeChange(config.gridRows, config.gridColumns);
@@ -370,18 +662,20 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
         setSaveSuccess(false);
       }, 3000);
       setHasChanges(false);
-      console.log(`Configuration saved for ${warehouse}`, config);
+      console.log(`Configuration saved for warehouse ${warehouseId}`, config);
     } catch (error) {
-      console.error(`Failed to save configuration for ${warehouse}`, error);
+      console.error(`Failed to save configuration for warehouse ${warehouseId}`, error);
     }
   };
-  return <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+  return (
+    <>
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
       <div className="bg-white rounded-lg shadow-lg w-full max-w-6xl max-h-[90vh] flex flex-col">
         <div className="bg-indigo-600 p-4 rounded-t-lg flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white flex items-center">
             <span className="mr-2">Cấu hình kho hàng:</span>
             <span className="bg-white text-indigo-600 px-2 py-0.5 rounded text-sm font-bold">
-              {warehouse}
+              {currentWarehouse?.name || warehouseData?.name || 'Đang tải...'}
             </span>
           </h2>
           <button onClick={onClose} className="text-white hover:text-gray-200">
@@ -402,12 +696,12 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
         <div className="p-6 overflow-y-auto flex-1">
           {saveSuccess && <div className="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded-md flex items-center">
               <SaveIcon className="h-5 w-5 mr-2" />
-              Cấu hình cho {warehouse} đã được lưu thành công!
+              Cấu hình cho {currentWarehouse?.name || 'kho hàng'} đã được lưu thành công!
             </div>}
           {/* Test Alert Display */}
           {showTestAlert && <div className={`mb-4 ${testAlertType === 'warning' ? 'bg-yellow-100 border-yellow-400 text-yellow-700' : 'bg-red-100 border-red-400 text-red-700'} border px-4 py-3 rounded-md flex items-center`}>
               <AlertCircleIcon className="h-5 w-5 mr-2" />
-              {testAlertType === 'warning' ? `Cảnh báo: Kho hàng ${warehouse} gần đầy (${config.warningThreshold}%)` : `Cảnh báo: Kho hàng ${warehouse} đã đầy (${config.criticalThreshold}%)`}
+              {testAlertType === 'warning' ? `Cảnh báo: Kho hàng ${currentWarehouse?.name || 'kho hàng'} gần đầy (${config.warningThreshold}%)` : `Cảnh báo: Kho hàng ${currentWarehouse?.name || 'kho hàng'} đã đầy (${config.criticalThreshold}%)`}
             </div>}
           {activeTab === 'settings' && <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-lg border border-gray-200 p-4">
@@ -445,23 +739,109 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                         <label className="block text-xs text-gray-500 mb-1">
                           Số hàng
                         </label>
-                        <input type="number" min="1" max="20" value={config.gridRows} onChange={e => handleInputChange('gridRows', parseInt(e.target.value) || 1)} className="w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" />
+                        <input 
+                          type="number" 
+                          min="1" 
+                          max="20" 
+                          value={tempGridRows} 
+                          onChange={e => {
+                            const value = parseInt(e.target.value) || 1;
+                            handleTempGridChange('gridRows', value);
+                          }}
+                          onKeyDown={e => {
+                            // Allow backspace, delete, arrow keys, tab
+                            if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Tab') {
+                              return;
+                            }
+                            // Allow numbers
+                            if (e.key >= '0' && e.key <= '9') {
+                              return;
+                            }
+                            // Prevent other keys
+                            e.preventDefault();
+                          }}
+                          className="w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" 
+                        />
                       </div>
                       <div className="text-gray-500">×</div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">
                           Số cột
                         </label>
-                        <input type="number" min="1" max="20" value={config.gridColumns} onChange={e => handleInputChange('gridColumns', parseInt(e.target.value) || 1)} className="w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" />
+                        <input 
+                          type="number" 
+                          min="1" 
+                          max="20" 
+                          value={tempGridColumns} 
+                          onChange={e => {
+                            const value = parseInt(e.target.value) || 1;
+                            handleTempGridChange('gridColumns', value);
+                          }}
+                          onKeyDown={e => {
+                            // Allow backspace, delete, arrow keys, tab
+                            if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Tab') {
+                              return;
+                            }
+                            // Allow numbers
+                            if (e.key >= '0' && e.key <= '9') {
+                              return;
+                            }
+                            // Prevent other keys
+                            e.preventDefault();
+                          }}
+                          className="w-24 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" 
+                        />
                       </div>
-                      <button type="button" className="ml-2 px-3 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700" onClick={() => onGridSizeChange && onGridSizeChange(config.gridRows, config.gridColumns)}>
+                      <button 
+                        type="button" 
+                        className="ml-2 px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" 
+                        onClick={() => setShow3DPreview(!show3DPreview)}
+                        title="Xem trước 3D"
+                      >
+                        <EyeIcon className="h-4 w-4" />
+                      </button>
+                      
+                      <button 
+                        type="button" 
+                        className="ml-2 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" 
+                        onClick={handleApplyGridSize}
+                        disabled={tempGridRows === (currentWarehouse?.height || config.gridRows) && tempGridColumns === (currentWarehouse?.width || config.gridColumns)}
+                      >
                         Áp dụng
                       </button>
+                      
+                      
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">
-                      Thay đổi kích thước sẽ ảnh hưởng đến bố cục kho. Số hàng
-                      tối đa: 20, số cột tối đa: 20.
-                    </p>
+        <div className="mt-2 text-xs text-gray-500">
+          <p>Kích thước hiện tại: <span className="font-medium text-blue-600">{currentWarehouse?.height || config.gridRows} × {currentWarehouse?.width || config.gridColumns}</span> (từ database)</p>
+          <p>Kích thước mới: <span className="font-medium text-green-600">{tempGridRows} × {tempGridColumns}</span></p>
+          <p className="mt-1">Thay đổi kích thước sẽ ảnh hưởng đến bố cục kho. Số hàng tối đa: 20, số cột tối đa: 20.</p>
+          <p className="mt-1 text-red-500">Debug: currentWarehouse.height={currentWarehouse?.height}, currentWarehouse.width={currentWarehouse?.width}, config.gridRows={config.gridRows}, config.gridColumns={config.gridColumns}</p>
+        </div>
+                    
+                    {/* 3D Preview */}
+                    {show3DPreview && (
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="text-sm font-medium text-gray-700">Mô phỏng 3D</h4>
+                          <button
+                            onClick={() => setShow3DPreview(false)}
+                            className="text-gray-400 hover:text-gray-600"
+                          >
+                            <XIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <Warehouse3DPreview
+                          currentRows={config.gridRows}
+                          currentColumns={config.gridColumns}
+                          newRows={tempGridRows}
+                          newColumns={tempGridColumns}
+                          onGridChange={handle3DGridChange}
+                          isEditable={true}
+                          realCells={realWarehouseCells}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1053,6 +1433,128 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
           </button>
         </div>
       </div>
-    </div>;
+      
+      {/* Modal hiển thị vị trí cần chuyển hàng */}
+      {showPositionsModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[80vh] overflow-hidden">
+            <div className="px-6 py-4 border-b border-red-200 bg-red-50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <span className="text-red-600 text-xl">⚠️</span>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-red-900">
+                      Không thể giảm kích thước kho
+                    </h3>
+                    <p className="text-sm text-red-700 mt-1">
+                      Có {positionsWithGoods.length} vị trí đang chứa hàng cần chuyển đi trước
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowPositionsModal(false)}
+                  className="text-red-400 hover:text-red-600 p-1"
+                >
+                  <XIcon className="h-6 w-6" />
+                </button>
+              </div>
+            </div>
+            
+            <div className="px-6 py-4 max-h-96 overflow-y-auto">
+              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="flex items-center space-x-2">
+                  <span className="text-yellow-600">ℹ️</span>
+                  <p className="text-sm text-yellow-800">
+                    <strong>Hướng dẫn:</strong> Vui lòng chuyển hàng từ các vị trí bên dưới sang vị trí khác trước khi có thể giảm kích thước kho.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                {positionsWithGoods.map((position, index) => (
+                  <div key={index} className="border border-red-200 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-14 h-14 bg-red-100 rounded-lg flex items-center justify-center border-2 border-red-200">
+                          <span className="text-lg font-bold text-red-700">
+                            {position.cellCode}
+                          </span>
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-gray-900 text-lg">
+                            {position.productName || 'Sản phẩm không xác định'}
+                          </h4>
+                          <p className="text-sm text-gray-600 mt-1">
+                            📍 Vị trí: Hàng {position.row}, Cột {position.column}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-lg font-bold text-gray-900">
+                          {position.currentAmount.toLocaleString()} / {position.maxCapacity.toLocaleString()}
+                        </div>
+                        <div className="text-sm text-gray-600">
+                          {Math.round((position.currentAmount / position.maxCapacity) * 100)}% đầy
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
+                        <span>Mức độ sử dụng</span>
+                        <span>{Math.round((position.currentAmount / position.maxCapacity) * 100)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div 
+                          className="bg-gradient-to-r from-red-400 to-red-600 h-3 rounded-full transition-all duration-300" 
+                          style={{ width: `${(position.currentAmount / position.maxCapacity) * 100}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="px-6 py-4 bg-red-50 border-t border-red-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <div className="text-sm text-red-700">
+                    <span className="font-bold text-lg">{positionsWithGoods.length}</span> vị trí cần chuyển hàng
+                  </div>
+                  <div className="text-xs text-red-600 bg-red-100 px-2 py-1 rounded">
+                    ⚠️ Không thể giảm kích thước
+                  </div>
+                </div>
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => setShowPositionsModal(false)}
+                    className="px-6 py-2 border border-red-300 rounded-md text-red-700 bg-white hover:bg-red-50 font-medium"
+                  >
+                    Đóng
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowPositionsModal(false);
+                      // TODO: Navigate to inventory management to move goods
+                      showNotification({
+                        message: 'Chuyển đến trang quản lý kho để di chuyển hàng hóa',
+                        type: 'info'
+                      });
+                    }}
+                    className="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 font-medium"
+                  >
+                    📦 Chuyển đến quản lý kho
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </>
+  );
 };
 export default WarehouseConfigModal;

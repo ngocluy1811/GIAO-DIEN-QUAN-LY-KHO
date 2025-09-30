@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reset Database Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; }
+        .form-group { margin: 10px 0; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+    <h1>Reset Database Test</h1>
+    
+    <div class="form-group">
+        <label>Username:</label>
+        <input type="text" id="username" value="admin">
+    </div>
+    
+    <div class="form-group">
+        <label>Password:</label>
+        <input type="password" id="password" value="admin123">
+    </div>
+    
+    <div class="form-group">
+        <label>Full Name:</label>
+        <input type="text" id="fullName" value="Admin User">
+    </div>
+    
+    <div class="form-group">
+        <label>Email:</label>
+        <input type="email" id="email" value="admin@test.com">
+    </div>
+    
+    <div>
+        <button onclick="testResetDatabase()">Test Reset Database</button>
+        <button onclick="testCreateAdmin()">Test Create Admin</button>
+        <button onclick="testDatabase()">Test Database Connection</button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            console.log(message);
+            const resultDiv = document.getElementById('result');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+            resultDiv.appendChild(div);
+        }
+
+        async function testResetDatabase() {
+            log('🔄 Testing Reset Database API...');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            
+            const data = {
+                username,
+                password,
+                fullName,
+                email,
+                companyName: "Test Company",
+                companyAddress: "Test Address",
+                companyPhone: "1234567890",
+                companyEmail: "company@test.com"
+            };
+            
+            try {
+                log(`📤 Sending data: ${JSON.stringify(data, null, 2)}`);
+                
+                const response = await fetch('http://localhost:5187/api/auth/reset-database', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const responseData = await response.json();
+                    log(`📥 Response data: ${JSON.stringify(responseData, null, 2)}`, 'success');
+                    log('✅ Reset Database test successful!', 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`❌ Reset Database error: ${errorText}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 Reset Database error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCreateAdmin() {
+            log('👤 Testing Create Admin API...');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            
+            const data = {
+                username,
+                password,
+                fullName,
+                email,
+                companyName: "Test Company",
+                companyAddress: "Test Address",
+                companyPhone: "1234567890",
+                companyEmail: "company@test.com"
+            };
+            
+            try {
+                log(`📤 Sending data: ${JSON.stringify(data, null, 2)}`);
+                
+                const response = await fetch('http://localhost:5187/api/auth/create-admin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const responseData = await response.json();
+                    log(`📥 Response data: ${JSON.stringify(responseData, null, 2)}`, 'success');
+                    log('✅ Create Admin test successful!', 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`❌ Create Admin error: ${errorText}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 Create Admin error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDatabase() {
+            log('🔍 Testing Database Connection...');
+            
+            try {
+                const response = await fetch('http://localhost:5187/api/auth/test-db', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                log(`📥 Response status: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`📥 Response data: ${JSON.stringify(data, null, 2)}`, 'success');
+                    log('✅ Database connection test successful!', 'success');
+                } else {
+                    const errorText = await response.text();
+                    log(`❌ Database test error: ${errorText}`, 'error');
+                }
+                
+            } catch (error) {
+                log(`💥 Database test error: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

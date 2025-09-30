@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { XIcon, PlusIcon, TrashIcon, EditIcon, SaveIcon, CheckCircleIcon } from 'lucide-react';
 import { usePermission } from '../../context/PermissionContext';
+import ConfirmModal from '../common/ConfirmModal';
 type Cluster = {
   id: string;
   name: string;
@@ -34,6 +35,28 @@ const ClusterManager: React.FC<ClusterManagerProps> = ({
     color: string;
   }>>({});
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
+  const [confirmTitle, setConfirmTitle] = useState('');
+  const [confirmMessage, setConfirmMessage] = useState('');
+
+  // Function to show confirm modal
+  const showConfirm = (title: string, message: string, action: () => void) => {
+    setConfirmTitle(title);
+    setConfirmMessage(message);
+    setConfirmAction(() => action);
+    setShowConfirmModal(true);
+  };
+
+  // Function to handle confirm action
+  const handleConfirm = () => {
+    if (confirmAction) {
+      confirmAction();
+    }
+    setShowConfirmModal(false);
+    setConfirmAction(null);
+  };
+
   const startEditing = (cluster: Cluster) => {
     if (!isButtonVisible('btn_cluster_manager_edit')) return;
     setEditingCluster(cluster.id);
@@ -82,9 +105,12 @@ const ClusterManager: React.FC<ClusterManagerProps> = ({
   };
   const handleDeleteCluster = (clusterId: string) => {
     if (!isButtonVisible('btn_cluster_manager_delete')) return;
-    if (window.confirm('Bạn có chắc chắn muốn xóa cụm này?')) {
-      onDeleteCluster(clusterId);
-    }
+    const cluster = clusters.find(c => c.id === clusterId);
+    showConfirm(
+      'Xác nhận xóa cụm',
+      `Bạn có chắc chắn muốn xóa cụm "${cluster?.name || 'này'}"? Hành động này không thể hoàn tác.`,
+      () => onDeleteCluster(clusterId)
+    );
   };
   return <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
@@ -188,6 +214,18 @@ const ClusterManager: React.FC<ClusterManagerProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Confirm Modal */}
+      <ConfirmModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={handleConfirm}
+        title={confirmTitle}
+        message={confirmMessage}
+        confirmText="Xác nhận"
+        cancelText="Hủy"
+        type="danger"
+      />
     </div>;
 };
 export default ClusterManager;

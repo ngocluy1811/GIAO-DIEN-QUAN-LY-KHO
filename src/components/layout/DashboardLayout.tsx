@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboardIcon, PackageIcon, UsersIcon, ClipboardListIcon, BoxIcon, BellIcon, SettingsIcon, LogOutIcon, MenuIcon, XIcon, ShieldIcon, ActivityIcon, EyeIcon, EyeOffIcon, LockIcon, User, MailIcon, KeyIcon, CheckCircleIcon, AlertCircleIcon, ChevronRightIcon, CalendarIcon, PhoneIcon, FileTextIcon, BellRingIcon, ClockIcon } from 'lucide-react';
+import { LayoutDashboardIcon, PackageIcon, UsersIcon, ClipboardListIcon, BoxIcon, BellIcon, SettingsIcon, LogOutIcon, MenuIcon, XIcon, ShieldIcon, ActivityIcon, EyeIcon, EyeOffIcon, LockIcon, User, MailIcon, KeyIcon, CheckCircleIcon, AlertCircleIcon, ChevronRightIcon, CalendarIcon, PhoneIcon, FileTextIcon, BellRingIcon, ClockIcon, TagIcon, TruckIcon } from 'lucide-react';
 import { useUser } from '../../context/UserContext';
 import { toast } from 'sonner';
 import UserProfileModal from '../modals/UserProfileModal';
@@ -190,6 +190,26 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     name: 'Sản phẩm',
     icon: <BoxIcon className="h-5 w-5" />,
     path: '/products',
+    permission: 'view_products'
+  }, {
+    name: 'Danh mục',
+    icon: <TagIcon className="h-5 w-5" />,
+    path: '/categories',
+    permission: 'view_products'
+  }, {
+    name: 'Nhà cung cấp',
+    icon: <TruckIcon className="h-5 w-5" />,
+    path: '/suppliers',
+    permission: 'view_products'
+  }, {
+    name: 'Lô hàng',
+    icon: <BoxIcon className="h-5 w-5" />,
+    path: '/product-batches',
+    permission: 'view_products'
+  }, {
+    name: 'Nhập/Xuất hàng',
+    icon: <PackageIcon className="h-5 w-5" />,
+    path: '/import-export',
     permission: 'view_products'
   }, {
     name: 'Kiểm kê',

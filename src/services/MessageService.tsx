@@ -23,112 +23,15 @@ export interface Message {
 class MessageService {
   private static instance: MessageService;
   private socketService: SocketService;
-  private mockUsers: User[] = [{
-    id: 'user1',
-    name: 'Nguyễn Văn A',
-    role: 'Quản lý kho',
-    status: 'online',
-    avatar: 'https://i.pravatar.cc/150?img=1'
-  }, {
-    id: 'user2',
-    name: 'Trần Thị B',
-    role: 'Kế toán',
-    status: 'online',
-    avatar: 'https://i.pravatar.cc/150?img=2'
-  }, {
-    id: 'user3',
-    name: 'Lê Văn C',
-    role: 'Giám đốc',
-    status: 'away',
-    lastActive: '10 phút trước',
-    avatar: 'https://i.pravatar.cc/150?img=3'
-  }, {
-    id: 'user4',
-    name: 'Phạm Thị D',
-    role: 'Nhân viên kho',
-    status: 'offline',
-    lastActive: '2 giờ trước',
-    avatar: 'https://i.pravatar.cc/150?img=4'
-  }, {
-    id: 'system',
-    name: 'Hệ thống',
-    role: 'Tự động',
-    avatar: ''
-  }];
+  private mockUsers: User[] = []; // Will be populated from API
   private mockMessages: Record<string, Message[]> = {};
   private constructor() {
     this.socketService = SocketService.getInstance();
     this.initMockMessages();
   }
   private initMockMessages() {
-    const currentUserId = 'admin';
-    this.mockMessages[currentUserId] = [{
-      id: 'msg1',
-      sender: 'user1',
-      senderName: 'Nguyễn Văn A',
-      senderRole: 'Quản lý kho',
-      recipient: currentUserId,
-      content: 'Xin chào, hôm nay chúng ta có cuộc họp lúc 14:00 về kế hoạch nhập kho tuần này. Mong bạn có thể tham dự.',
-      timestamp: new Date(Date.now() - 30 * 60000).toISOString(),
-      read: false,
-      starred: false
-    }, {
-      id: 'msg2',
-      sender: 'user2',
-      senderName: 'Trần Thị B',
-      senderRole: 'Kế toán',
-      recipient: currentUserId,
-      content: 'Đã gửi báo cáo tài chính tháng 4. Vui lòng kiểm tra và phản hồi trước ngày mai.',
-      timestamp: new Date(Date.now() - 24 * 60 * 60000).toISOString(),
-      read: true,
-      starred: true
-    }, {
-      id: 'msg3',
-      sender: 'user3',
-      senderName: 'Lê Văn C',
-      senderRole: 'Giám đốc',
-      recipient: currentUserId,
-      content: 'Mời tham dự cuộc họp đánh giá hiệu suất Q2 vào thứ Sáu tuần này lúc 9:00.',
-      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60000).toISOString(),
-      read: true,
-      starred: false
-    }, {
-      id: 'msg4',
-      sender: 'user4',
-      senderName: 'Phạm Thị D',
-      senderRole: 'Nhân viên kho',
-      recipient: currentUserId,
-      content: 'Báo cáo tình trạng thiếu hụt sản phẩm NPK tại kho A. Cần nhập thêm gấp.',
-      timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000).toISOString(),
-      read: true,
-      starred: false
-    }, {
-      id: 'msg5',
-      sender: 'system',
-      senderName: 'Hệ thống',
-      senderRole: 'Tự động',
-      recipient: currentUserId,
-      content: 'Cảnh báo: Có 3 sản phẩm sắp hết hạn trong tuần tới. Vui lòng kiểm tra danh sách đính kèm.',
-      timestamp: new Date(Date.now() - 5 * 24 * 60 * 60000).toISOString(),
-      read: true,
-      starred: true
-    }];
-    // Add sent messages
-    this.mockUsers.forEach(user => {
-      if (user.id !== currentUserId && user.id !== 'system') {
-        this.mockMessages[currentUserId].push({
-          id: `sent_${user.id}`,
-          sender: currentUserId,
-          recipient: user.id,
-          content: `Đã nhận được thông tin. Tôi sẽ xem xét sớm.`,
-          timestamp: new Date(Date.now() - Math.random() * 7 * 24 * 60 * 60000).toISOString(),
-          read: true,
-          starred: false
-        });
-      }
-    });
-    // Sort by timestamp
-    this.mockMessages[currentUserId].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    // No mock messages - will be loaded from API
+    this.mockMessages = {};
   }
   public static getInstance(): MessageService {
     if (!MessageService.instance) {

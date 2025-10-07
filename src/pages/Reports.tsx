@@ -236,7 +236,7 @@ const Reports: React.FC = () => {
       console.error('Error loading dashboard data:', error);
       toast.error('Lỗi khi tải dữ liệu dashboard');
     } finally {
-      setIsLoading(false);
+    setIsLoading(false);
     }
   };
 
@@ -323,7 +323,7 @@ const Reports: React.FC = () => {
         const data = await response.json();
         console.log('Import/Export Details:', data);
         setImportExportDetails(data);
-      } else {
+    } else {
         console.error('Failed to load import/export details:', response.status);
       }
     } catch (error) {
@@ -719,7 +719,7 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       <div className="max-w-full mx-auto">
-        {/* Header */}
+      {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Báo cáo và thống kê</h1>
           <p className="text-gray-600">Tổng quan hiệu suất sản xuất và quản lý kho</p>
@@ -752,36 +752,36 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
             </div>
 
             {/* Action Buttons */}
-            <div className="flex space-x-2">
+        <div className="flex space-x-2">
               <button
                 onClick={handleExportReport}
                 className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
               >
                 <DocumentArrowDownIcon className="h-5 w-5 mr-2" />
-                Xuất báo cáo
-              </button>
+              Xuất báo cáo
+            </button>
               <button
                 onClick={handleRefresh}
                 className="flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
                 <ArrowPathIcon className="h-5 w-5 mr-2" />
-                Làm mới
-              </button>
+            Làm mới
+          </button>
               <button
                 onClick={handlePrintReport}
                 className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
               >
-                <PrinterIcon className="h-5 w-5 mr-2" />
-                In báo cáo
-              </button>
+            <PrinterIcon className="h-5 w-5 mr-2" />
+            In báo cáo
+          </button>
               <button
                 onClick={handleSendEmail}
                 className="flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
               >
                 <EnvelopeIcon className="h-5 w-5 mr-2" />
-                Gửi email
-              </button>
-            </div>
+            Gửi email
+          </button>
+        </div>
 
             {/* Time Filter */}
             <select
@@ -794,8 +794,8 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
               <option value="thisQuarter">Quý này</option>
               <option value="thisYear">Năm này</option>
             </select>
-          </div>
-        </div>
+      </div>
+            </div>
 
         {/* Key Metrics Cards */}
         {dashboardData && selectedReportType === 'production' && (
@@ -815,14 +815,14 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     <span className={`text-sm ${(dashboardData.totalProduction?.change || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {Math.abs(dashboardData.totalProduction?.change || 0)}% so với kỳ trước
                     </span>
-                  </div>
+            </div>
                   <p className="text-xs text-gray-500 mt-1">
                     Lệnh hoàn thành: {dashboardData.totalProduction?.completedOrders || 0}, 
                     Lệnh đang xử lý: {dashboardData.totalProduction?.processingOrders || 0}
                   </p>
-                </div>
-              </div>
             </div>
+          </div>
+        </div>
 
             {/* Total Inventory */}
             <div className="bg-white rounded-lg shadow-sm p-6">
@@ -839,7 +839,7 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     <span className={`text-sm ${(dashboardData.totalInventory?.change || 0) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {Math.abs(dashboardData.totalInventory?.change || 0)}% so với kỳ trước
                     </span>
-                  </div>
+      </div>
                   <p className="text-xs text-gray-500 mt-1">
                     Sản phẩm sắp hết: {dashboardData.totalInventory?.lowStockProducts || 0}, 
                     Giá trị tồn kho: {dashboardData.totalInventory?.inventoryValue || 0} tỷ VND
@@ -864,9 +864,9 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     Lô không đạt: {dashboardData.complianceRate?.qualityIssues || 0}, 
                     Vấn đề chất lượng: {dashboardData.complianceRate?.qualityIssues || 0}
               </p>
-                </div>
-              </div>
             </div>
+            </div>
+          </div>
 
             {/* Production Cost */}
             <div className="bg-white rounded-lg shadow-sm p-6">
@@ -888,10 +888,10 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     Chi phí nguyên liệu: {dashboardData.productionCost?.materialCost || 0} tỷ VND, 
                     Chi phí/tấn: {dashboardData.productionCost?.costPerTon || 0} triệu VND
               </p>
-                </div>
-              </div>
+            </div>
             </div>
           </div>
+        </div>
         )}
 
         {/* Import/Export Summary */}
@@ -900,7 +900,7 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
             {/* Import Summary */}
             <div className="bg-white rounded-lg shadow-sm p-6">
               <div className="flex items-center justify-between">
-                <div>
+            <div>
                   <p className="text-sm font-medium text-gray-600">Tổng nhập kho</p>
                   <p className="text-2xl font-bold text-gray-900">{importExportData.import?.value || 0} tấn</p>
                   <div className="flex items-center mt-2">
@@ -912,13 +912,13 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     <span className={`text-sm ${importExportData.import?.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {Math.abs(importExportData.import?.change || 0)}% so với kỳ trước
                     </span>
-                  </div>
-                </div>
+            </div>
+            </div>
                 <div className="bg-blue-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16l-4-4m0 0l4-4m-4 4h18" />
                   </svg>
-                </div>
+          </div>
               </div>
             </div>
 
@@ -936,31 +936,31 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     )}
                     <span className={`text-sm ${importExportData.export?.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {Math.abs(importExportData.export?.change || 0)}% so với kỳ trước
-                    </span>
-                  </div>
-                </div>
+            </span>
+          </div>
+            </div>
                 <div className="bg-green-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
-                </div>
-              </div>
             </div>
+          </div>
+        </div>
 
             {/* Net Stock */}
             <div className="bg-white rounded-lg shadow-sm p-6">
               <div className="flex items-center justify-between">
-                <div>
+            <div>
                   <p className="text-sm font-medium text-gray-600">Tồn kho ròng</p>
                   <p className="text-2xl font-bold text-gray-900">{importExportData.netStock || 0} tấn</p>
                   <p className="text-sm text-gray-500 mt-2">Nhập - Xuất</p>
-                </div>
+            </div>
                 <div className="bg-purple-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                   </svg>
-                </div>
-              </div>
+            </div>
+          </div>
             </div>
           </div>
         )}
@@ -982,32 +982,32 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     )}
                     <span className={`text-sm ${revenueData.revenue?.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {Math.abs(revenueData.revenue?.change || 0)}% so với kỳ trước
-                    </span>
-                  </div>
-                </div>
+            </span>
+          </div>
+            </div>
                 <div className="bg-green-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
                   </svg>
-                </div>
-              </div>
             </div>
+          </div>
+        </div>
 
             {/* Orders */}
             <div className="bg-white rounded-lg shadow-sm p-6">
               <div className="flex items-center justify-between">
-                <div>
+            <div>
                   <p className="text-sm font-medium text-gray-600">Đơn hàng</p>
                   <p className="text-2xl font-bold text-gray-900">{revenueData.orders?.thisMonth || 0}</p>
                   <p className="text-sm text-gray-500 mt-2">Tháng này</p>
-                </div>
+            </div>
                 <div className="bg-blue-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
-                </div>
-              </div>
             </div>
+          </div>
+          </div>
 
             {/* Growth */}
             <div className="bg-white rounded-lg shadow-sm p-6">
@@ -1016,15 +1016,15 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                   <p className="text-sm font-medium text-gray-600">Tăng trưởng</p>
                   <p className="text-2xl font-bold text-gray-900">{revenueData.orders?.change || 0}%</p>
                   <p className="text-sm text-gray-500 mt-2">So với tháng trước</p>
-                </div>
+            </div>
                 <div className="bg-yellow-100 p-3 rounded-full">
                   <svg className="h-6 w-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
-                </div>
-              </div>
             </div>
           </div>
+        </div>
+      </div>
         )}
 
         {/* Attendance Summary */}
@@ -1182,8 +1182,8 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
             {selectedReportType === 'attendance' && 'Biểu đồ điểm danh theo tuần'}
             {selectedReportType === 'timesheet' && 'Biểu đồ chấm công theo tuần'}
           </h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
+            <div className="h-80">
+                  <ResponsiveContainer width="100%" height="100%">
               <BarChart data={
                 selectedReportType === 'production' ? (weeklyData.length > 0 ? weeklyData : [{ week: "Tuần 1", npk: 0, ure: 0, dap: 0 }]) :
                 selectedReportType === 'inventory' ? (importExportWeeklyData.length > 0 ? importExportWeeklyData : [{ week: "Tuần 1", import: 0, export: 0 }]) :
@@ -1192,11 +1192,11 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                 selectedReportType === 'timesheet' ? (timesheetWeeklyData.length > 0 ? timesheetWeeklyData : [{ week: "Tuần 1", totalHours: 0, overtimeHours: 0 }]) :
                 (weeklyData.length > 0 ? weeklyData : [{ week: "Tuần 1", npk: 0, ure: 0, dap: 0 }])
               }>
-                <CartesianGrid strokeDasharray="3 3" />
+                      <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="week" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
                 {selectedReportType === 'production' && (
                   <>
                     <Bar dataKey="npk" fill="#8B5CF6" name="NPK" />
@@ -1229,10 +1229,10 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                     <Bar dataKey="overtimeHours" fill="#F59E0B" name="Giờ làm thêm" />
                   </>
                 )}
-              </BarChart>
-            </ResponsiveContainer>
+                    </BarChart>
+                  </ResponsiveContainer>
+            </div>
           </div>
-        </div>
 
         {/* Production Details Table */}
         <div className="bg-white rounded-lg shadow-sm p-6">
@@ -1252,34 +1252,34 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
+              </div>
             </div>
-          </div>
           
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     MÃ LỆNH
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     SẢN PHẨM
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     SỐ LƯỢNG
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     NGÀY
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     TRẠNG THÁI
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     HIỆU SUẤT
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+                        </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
                 {(selectedReportType === 'production' ? filteredProductionDetails :
                   selectedReportType === 'inventory' ? importExportDetails :
                   selectedReportType === 'revenue' ? revenueDetails :
@@ -1287,32 +1287,32 @@ Báo cáo được tạo tự động từ hệ thống quản lý kho.
                   selectedReportType === 'timesheet' ? timesheetDetails :
                   filteredProductionDetails).map((detail, index) => (
                   <tr key={index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       {detail.orderCode}
-                    </td>
+                        </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {detail.productName}
-                    </td>
+                        </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {detail.quantity} tấn
-                    </td>
+                        </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {new Date(detail.orderDate).toLocaleDateString('vi-VN')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(detail.status)}`}>
                         {getStatusText(detail.status)}
-                      </span>
-                    </td>
+                          </span>
+                        </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {detail.efficiency}%
-                    </td>
+                        </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
       </div>
     </div>
   );

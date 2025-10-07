@@ -1,5 +1,5 @@
 // API Service for connecting to backend
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5187/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://backend-quanlykho-fnov.onrender.com/api';
 
 class ApiService {
   private baseURL: string;

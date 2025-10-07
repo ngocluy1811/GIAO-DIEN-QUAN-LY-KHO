@@ -16,9 +16,11 @@ import Inventory from './pages/Inventory';
 import Alerts from './pages/Alerts';
 import Settings from './pages/Settings';
 import LeaveRequests from './pages/LeaveRequests';
+import LeaveRequestManagement from './pages/LeaveRequestManagement';
 import NotificationManagement from './pages/NotificationManagement';
 import Attendance from './pages/Attendance';
 import AdminPanel from './pages/AdminPanel';
+import PermissionManagement from './pages/PermissionManagement';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { UserProvider, useUser } from './context/UserContext';
 import { PermissionProvider, usePermission } from './context/PermissionContext';
@@ -176,7 +178,7 @@ export function App() {
               </ProtectedRoute>} />
           <Route path="/leave-requests" element={<ProtectedRoute>
                 <DashboardLayout>
-                  <LeaveRequests />
+                  <LeaveRequestManagement />
                 </DashboardLayout>
               </ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute>
@@ -190,6 +192,11 @@ export function App() {
                 </DashboardLayout>
               </ProtectedRoute>} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/permission-management" element={<ProtectedRoute>
+                <DashboardLayout>
+                  <PermissionManagement />
+                </DashboardLayout>
+              </ProtectedRoute>} />
           {/* Catch all other routes and redirect to landing page */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

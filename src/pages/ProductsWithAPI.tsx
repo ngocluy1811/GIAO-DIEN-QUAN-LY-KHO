@@ -4,6 +4,9 @@ import { usePermission } from '../context/PermissionContext';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiService } from '../services/ApiService';
+
+// API Base URL
+const API_BASE_URL = 'http://localhost:5187/api';
 import Pagination from '../components/common/Pagination';
 import ConfirmModal from '../components/common/ConfirmModal';
 import * as XLSX from 'xlsx';
@@ -20,6 +23,7 @@ interface Product {
   unit: string;
   minStockLevel: number;
   maxStockLevel: number;
+  currentStock?: number;
   companyId?: number;
   companyName?: string;
   supplierId?: number;
@@ -70,6 +74,12 @@ const ProductsWithAPI: React.FC = () => {
   const [showExportModal, setShowExportModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Stock details modal
+  const [showStockDetailsModal, setShowStockDetailsModal] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [stockDetails, setStockDetails] = useState<any>(null);
+  const [loadingStockDetails, setLoadingStockDetails] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -121,6 +131,7 @@ const ProductsWithAPI: React.FC = () => {
     loadSuppliers();
     loadProductBatches();
   }, []);
+
 
   // Filter products based on search query, category and status
   useEffect(() => {
@@ -216,6 +227,94 @@ const ProductsWithAPI: React.FC = () => {
     toast.success('Đã tải lại dữ liệu sản phẩm thành công');
   };
 
+  // Force refresh with cache busting
+  const handleForceRefresh = async () => {
+    try {
+      setIsLoading(true);
+      // Add timestamp to bust cache
+      const timestamp = new Date().getTime();
+      const response = await fetch(`${API_BASE_URL}/products?page=1&pageSize=100&_t=${timestamp}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setProducts(data.products || []);
+        setTotalCount(data.totalProducts || 0);
+        toast.success('Đã tải lại tồn kho thành công');
+      } else {
+        toast.error('Lỗi khi tải dữ liệu');
+      }
+    } catch (error) {
+      console.error('Error force refreshing products:', error);
+      toast.error('Lỗi khi tải dữ liệu');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Calculate export prices
+  const handleCalculateExportPrices = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetch(`${API_BASE_URL}/products/calculate-export-prices`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        toast.success(`Đã tính giá xuất kho cho ${data.totalProducts} sản phẩm`);
+        
+        // Refresh products list to show updated prices
+        await loadProducts();
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.message || 'Lỗi khi tính giá xuất kho');
+      }
+    } catch (error) {
+      console.error('Error calculating export prices:', error);
+      toast.error('Lỗi khi tính giá xuất kho');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle view stock details
+  const handleViewStockDetails = async (product: Product) => {
+    try {
+      setSelectedProduct(product);
+      setShowStockDetailsModal(true);
+      setLoadingStockDetails(true);
+      
+      // Fetch stock details from API
+      const response = await fetch(`${API_BASE_URL}/products/${product.id}/stock-details`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setStockDetails(data);
+      } else {
+        toast.error('Lỗi khi tải chi tiết tồn kho');
+      }
+    } catch (error) {
+      console.error('Error loading stock details:', error);
+      toast.error('Lỗi khi tải chi tiết tồn kho');
+    } finally {
+      setLoadingStockDetails(false);
+    }
+  };
+
   // Handle page change
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -297,6 +396,32 @@ const ProductsWithAPI: React.FC = () => {
   // Handle save product
   const handleSaveProduct = async () => {
     try {
+      // Validation
+      if (!formData.productCode.trim()) {
+        toast.error('Vui lòng nhập mã sản phẩm');
+        return;
+      }
+      if (!formData.productName.trim()) {
+        toast.error('Vui lòng nhập tên sản phẩm');
+        return;
+      }
+      if (formData.price <= 0) {
+        toast.error('Giá bán phải lớn hơn 0');
+        return;
+      }
+      if (formData.unitPrice <= 0) {
+        toast.error('Giá nhập phải lớn hơn 0');
+        return;
+      }
+      if (formData.minStockLevel < 0) {
+        toast.error('Tồn kho tối thiểu không được âm');
+        return;
+      }
+      if (formData.maxStockLevel <= formData.minStockLevel) {
+        toast.error('Tồn kho tối đa phải lớn hơn tồn kho tối thiểu');
+        return;
+      }
+
       const productData = {
         ...formData,
         categoryId: formData.categoryId ? parseInt(formData.categoryId) : null,
@@ -777,6 +902,20 @@ const ProductsWithAPI: React.FC = () => {
               <RefreshCwIcon className="h-5 w-5 mr-1" />
               Làm mới
             </button>
+            <button 
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-blue-700 transition-colors" 
+              onClick={handleForceRefresh}
+            >
+              <RefreshCwIcon className="h-5 w-5 mr-1" />
+              Tải lại tồn kho
+            </button>
+            <button 
+              className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-green-700 transition-colors" 
+              onClick={handleCalculateExportPrices}
+            >
+              <BarChartIcon className="h-5 w-5 mr-1" />
+              Tính giá xuất kho
+            </button>
           </div>
         </div>
       </div>
@@ -854,7 +993,23 @@ const ProductsWithAPI: React.FC = () => {
                       {product.categoryName || 'Chưa phân loại'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {product.minStockLevel} - {product.maxStockLevel} {product.unit}
+                      <div className="flex flex-col">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-medium text-gray-900">
+                            {product.currentStock || 0} {product.unit}
+                          </span>
+                          <button
+                            className="text-blue-600 hover:text-blue-900 bg-blue-50 p-1 rounded"
+                            title="Xem chi tiết tồn kho"
+                            onClick={() => handleViewStockDetails(product)}
+                          >
+                            <SearchIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          Cảnh báo: {product.minStockLevel} - {product.maxStockLevel}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {formatCurrency(product.price)}
@@ -1019,47 +1174,83 @@ const ProductsWithAPI: React.FC = () => {
                   </div>
                     <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Giá bán (₫)
+                    Giá bán (₫) <span className="text-red-500">*</span>
                   </label>
                       <input
                         type="number"
+                        min="0"
+                        step="1000"
                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     value={formData.price}
                     onChange={e => setFormData({...formData, price: parseFloat(e.target.value) || 0})}
+                    placeholder="Nhập giá bán"
                       />
+                      <p className="text-xs text-gray-500 mt-1">Giá bán cho khách hàng</p>
                     </div>
                     <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Giá nhập (₫)
+                    Giá nhập (₫) <span className="text-red-500">*</span>
                   </label>
                       <input
                     type="number"
+                    min="0"
+                    step="1000"
                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     value={formData.unitPrice}
                     onChange={e => setFormData({...formData, unitPrice: parseFloat(e.target.value) || 0})}
+                    placeholder="Nhập giá nhập"
                       />
+                      <p className="text-xs text-gray-500 mt-1">Giá nhập từ nhà cung cấp</p>
                     </div>
                     <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tồn kho tối thiểu
+                    Tồn kho hiện tại ({formData.unit})
+                  </label>
+                      <div className="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-gray-600">
+                        {editingProduct ? (
+                          <span className="text-sm">
+                            {editingProduct.currentStock || 0} {formData.unit}
+                            <span className="text-xs text-gray-500 ml-2">
+                              (Tính từ phiếu nhập/xuất)
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-sm text-gray-500">
+                            Sẽ được tính sau khi có phiếu nhập/xuất
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">Tồn kho thực tế dựa trên phiếu nhập/xuất</p>
+                    </div>
+                    <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Cảnh báo tồn kho thấp ({formData.unit}) <span className="text-red-500">*</span>
                   </label>
                       <input
                         type="number"
+                        min="0"
+                        step="1"
                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     value={formData.minStockLevel}
                     onChange={e => setFormData({...formData, minStockLevel: parseInt(e.target.value) || 0})}
+                    placeholder="Nhập mức cảnh báo tồn kho thấp"
                       />
+                      <p className="text-xs text-gray-500 mt-1">Cảnh báo khi tồn kho dưới mức này</p>
                     </div>
                     <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tồn kho tối đa
+                    Cảnh báo tồn kho cao ({formData.unit}) <span className="text-red-500">*</span>
                   </label>
                       <input
                         type="number"
+                        min="0"
+                        step="1"
                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     value={formData.maxStockLevel}
                     onChange={e => setFormData({...formData, maxStockLevel: parseInt(e.target.value) || 0})}
+                    placeholder="Nhập mức cảnh báo tồn kho cao"
                       />
+                      <p className="text-xs text-gray-500 mt-1">Cảnh báo khi tồn kho vượt mức này</p>
                     </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1296,6 +1487,230 @@ const ProductsWithAPI: React.FC = () => {
         onChange={handleFileSelect}
         style={{ display: 'none' }}
       />
+
+      {/* Stock Details Modal */}
+      {showStockDetailsModal && selectedProduct && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold text-gray-900">
+                  Chi tiết tồn kho - {selectedProduct.productName}
+                </h2>
+                <button
+                  onClick={() => setShowStockDetailsModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <XIcon className="h-6 w-6" />
+                </button>
+              </div>
+
+              {loadingStockDetails ? (
+                <div className="flex justify-center items-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                </div>
+              ) : stockDetails ? (
+                <div className="space-y-6">
+                  {/* Tổng quan tồn kho */}
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h3 className="text-lg font-medium text-gray-900 mb-3">Tổng quan tồn kho</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-indigo-600">
+                          {stockDetails.currentStock || 0} {selectedProduct.unit}
+                        </div>
+                        <div className="text-sm text-gray-500">Tồn kho hiện tại</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-green-600">
+                          {stockDetails.totalImported || 0} {selectedProduct.unit}
+                        </div>
+                        <div className="text-sm text-gray-500">Tổng nhập</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-red-600">
+                          {stockDetails.totalExported || 0} {selectedProduct.unit}
+                        </div>
+                        <div className="text-sm text-gray-500">Tổng xuất</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Chi tiết phiếu nhập và xuất - Layout 2 cột */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Chi tiết phiếu nhập */}
+                    <div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-3">📥 Chi tiết phiếu nhập</h3>
+                      {stockDetails.importOrders && stockDetails.importOrders.length > 0 ? (
+                        <div className="space-y-4">
+                          {stockDetails.importOrders.map((order: any, index: number) => (
+                            <div key={index} className="bg-white border border-gray-200 rounded-lg p-4">
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <h4 className="font-medium text-gray-900">{order.orderCode}</h4>
+                                  <p className="text-sm text-gray-500">
+                                    {new Date(order.orderDate).toLocaleDateString('vi-VN')}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm font-medium text-gray-900">
+                                    {order.quantity} {selectedProduct.unit}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    {formatCurrency(order.unitPrice)}
+                                  </div>
+                                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full mt-1 ${
+                                    order.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                  }`}>
+                                    {order.status === 'Completed' ? 'Hoàn thành' : 'Đang xử lý'}
+                                  </span>
+                                </div>
+                              </div>
+                              
+                              {/* Vị trí kho cho phiếu nhập này */}
+                              {stockDetails.importOrdersWithCells && stockDetails.importOrdersWithCells[index] && 
+                               stockDetails.importOrdersWithCells[index].warehouseCells && 
+                               stockDetails.importOrdersWithCells[index].warehouseCells.length > 0 && (
+                                <div className="mt-3 pt-3 border-t border-gray-100">
+                                  <h5 className="text-sm font-medium text-gray-700 mb-2">Vị trí kho:</h5>
+                                  <div className="grid grid-cols-1 gap-2">
+                                    {stockDetails.importOrdersWithCells[index].warehouseCells.map((cell: any, cellIndex: number) => (
+                                      <div key={cellIndex} className="bg-gray-50 p-2 rounded text-sm">
+                                        <div className="flex justify-between">
+                                          <span className="font-medium">{cell.cellName}</span>
+                                          <span className="text-gray-600">{cell.quantity} {selectedProduct.unit}</span>
+                                        </div>
+                                        <div className="text-xs text-gray-500">
+                                          {cell.warehouseName} - {cell.location}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
+                          <div className="text-gray-500">
+                            <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            <h3 className="mt-2 text-sm font-medium text-gray-900">Chưa có phiếu nhập</h3>
+                            <p className="mt-1 text-sm text-gray-500">
+                              Sản phẩm này chưa có phiếu nhập nào được ghi nhận.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Chi tiết phiếu xuất */}
+                    <div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-3">📤 Chi tiết phiếu xuất</h3>
+                      {(stockDetails.exportOrders && stockDetails.exportOrders.length > 0) || (stockDetails.salesOrders && stockDetails.salesOrders.length > 0) ? (
+                        <div className="space-y-4">
+                          {/* Export Orders (EXP) */}
+                          {stockDetails.exportOrders && stockDetails.exportOrders.map((order: any, index: number) => (
+                            <div key={`exp-${index}`} className="bg-white border border-red-200 rounded-lg p-4">
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <h4 className="font-medium text-gray-900">{order.orderCode}</h4>
+                                  <p className="text-sm text-gray-500">
+                                    {new Date(order.orderDate).toLocaleDateString('vi-VN')}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm font-medium text-red-600">
+                                    -{order.quantity} {selectedProduct.unit}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    {formatCurrency(order.unitPrice)}
+                                  </div>
+                                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full mt-1 ${
+                                    order.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                  }`}>
+                                    {order.status === 'Completed' ? 'Hoàn thành' : 'Đang xử lý'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                          
+                          {/* Sales Orders */}
+                          {stockDetails.salesOrders && stockDetails.salesOrders.map((order: any, index: number) => (
+                            <div key={`sales-${index}`} className="bg-white border border-orange-200 rounded-lg p-4">
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <h4 className="font-medium text-gray-900">{order.orderCode}</h4>
+                                  <p className="text-sm text-gray-500">
+                                    {new Date(order.orderDate).toLocaleDateString('vi-VN')}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm font-medium text-orange-600">
+                                    -{order.quantity} {selectedProduct.unit}
+                                  </div>
+                                  <div className="text-sm text-gray-500">
+                                    {formatCurrency(order.unitPrice)}
+                                  </div>
+                                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full mt-1 ${
+                                    order.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                  }`}>
+                                    {order.status === 'Completed' ? 'Hoàn thành' : 'Đang xử lý'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
+                          <div className="text-gray-500">
+                            <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <h3 className="mt-2 text-sm font-medium text-gray-900">Chưa có phiếu xuất</h3>
+                            <p className="mt-1 text-sm text-gray-500">
+                              Sản phẩm này chưa có phiếu xuất nào được ghi nhận.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Vị trí kho */}
+                  {stockDetails.warehouseCells && stockDetails.warehouseCells.length > 0 && (
+                    <div>
+                      <h3 className="text-lg font-medium text-gray-900 mb-3">Vị trí kho</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {stockDetails.warehouseCells.map((cell: any, index: number) => (
+                          <div key={index} className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex justify-between items-start mb-2">
+                              <h4 className="font-medium text-gray-900">{cell.cellName}</h4>
+                              <span className="text-sm text-gray-500">Kho: {cell.warehouseName}</span>
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              <div>Số lượng: <span className="font-medium">{cell.quantity} {selectedProduct.unit}</span></div>
+                              <div>Vị trí: {cell.location}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">Không có dữ liệu chi tiết tồn kho</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

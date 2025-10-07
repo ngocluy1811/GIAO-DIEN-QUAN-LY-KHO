@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { FilterIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, RefreshCwIcon, SettingsIcon, ListIcon, GridIcon, UsersIcon, SlashIcon, Search, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, MoveIcon, TrashIcon, LayersIcon, GripIcon, FolderPlusIcon, PlusIcon } from 'lucide-react';
+import { FilterIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, RefreshCwIcon, SettingsIcon, ListIcon, GridIcon, UsersIcon, SlashIcon, Search, CheckCircleIcon, XCircleIcon, AlertCircleIcon, XIcon, MoveIcon, TrashIcon, LayersIcon, GripIcon, FolderPlusIcon, PlusIcon, LayoutDashboardIcon } from 'lucide-react';
 import WarehouseGrid from '../components/warehouse/WarehouseGrid';
 import WarehouseList from '../components/warehouse/WarehouseList';
 import WarehouseStats from '../components/warehouse/WarehouseStats';
 import WarehouseFilters from '../components/warehouse/WarehouseFilters';
 import WarehouseCellDetails from '../components/warehouse/WarehouseCellDetails';
-import ImportModal from '../components/warehouse/ImportModal';
+import CreateImportOrderForm from '../components/warehouse/CreateImportOrderForm';
 import CreateExportOrderForm from '../components/warehouse/CreateExportOrderForm';
 import MaintenanceModal from '../components/warehouse/MaintenanceModal';
 import InventoryCheckModal from '../components/warehouse/InventoryCheckModal';
+import InventoryManagementModal from '../components/warehouse/InventoryManagementModal';
+import MaintenanceManagementModal from '../components/warehouse/MaintenanceManagementModal';
 import WarehouseConfigModal from '../components/modals/WarehouseConfigModal';
 import PermissionsModal from '../components/modals/PermissionsModal';
+import DashboardPermissionToggle from '../components/permissions/DashboardPermissionToggle';
 import ProductionControlModal from '../components/modals/ProductionControlModal';
 import ClusterManager from '../components/warehouse/ClusterManager';
 import { useUser } from '../context/UserContext';
@@ -81,7 +84,8 @@ const WarehouseManagement: React.FC = () => {
   } = useUser();
   const {
     hasPermission,
-    isButtonVisible
+    isButtonVisible,
+    permissionsLoaded
   } = usePermission();
   // Check if user has permission to access this page
   if (!hasPermission('view_warehouse')) {
@@ -99,8 +103,11 @@ const WarehouseManagement: React.FC = () => {
   const [showExportModal, setShowExportModal] = useState(false);
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
   const [showInventoryCheckModal, setShowInventoryCheckModal] = useState(false);
+  const [showInventoryManagement, setShowInventoryManagement] = useState(false);
+  const [showMaintenanceManagement, setShowMaintenanceManagement] = useState(false);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+  const [showDashboardToggle, setShowDashboardToggle] = useState(false);
   const [showProductionControlModal, setShowProductionControlModal] = useState(false);
   const [showCreateWarehouseModal, setShowCreateWarehouseModal] = useState(false);
   const [filters, setFilters] = useState({
@@ -1053,6 +1060,10 @@ const WarehouseManagement: React.FC = () => {
                 <UsersIcon className="h-5 w-5 mr-2" />
                 Phân quyền
               </button>}
+            <button className="bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center" onClick={() => setShowDashboardToggle(true)}>
+                <SettingsIcon className="h-5 w-5 mr-2" />
+                Ẩn/Hiện Tổng quan
+              </button>
             {isButtonVisible('btn_production') && <button className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center" onClick={() => setShowProductionControlModal(true)}>
                 <SlashIcon className="h-5 w-5 mr-2" />
                 Sản xuất
@@ -1176,9 +1187,17 @@ const WarehouseManagement: React.FC = () => {
                     <WrenchIcon className="h-4 w-4 mr-1" />
                     Bảo trì
                   </button>}
+                {isButtonVisible('btn_maintenance') && <button className="bg-orange-50 text-orange-700 px-3 py-1.5 rounded-md flex items-center text-sm hover:bg-orange-100" onClick={() => setShowMaintenanceManagement(true)}>
+                    <SettingsIcon className="h-4 w-4 mr-1" />
+                    Quản lý bảo trì
+                  </button>}
                 {isButtonVisible('btn_inventory') && <button className="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-md flex items-center text-sm hover:bg-indigo-100" onClick={() => setShowInventoryCheckModal(true)}>
                     <ClipboardListIcon className="h-4 w-4 mr-1" />
                     Kiểm kê
+                  </button>}
+                {isButtonVisible('btn_inventory') && <button className="bg-purple-50 text-purple-700 px-3 py-1.5 rounded-md flex items-center text-sm hover:bg-purple-100" onClick={() => setShowInventoryManagement(true)}>
+                    <ListIcon className="h-4 w-4 mr-1" />
+                    Quản lý kiểm kê
                   </button>}
                 {isButtonVisible('btn_refresh') && <button className="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-md flex items-center text-sm hover:bg-gray-200" onClick={handleRefresh}>
                     <RefreshCwIcon className="h-4 w-4 mr-1" />
@@ -1283,6 +1302,7 @@ const WarehouseManagement: React.FC = () => {
               </div>
             </div>}
         </div>
+        {/* Sơ đồ kho - KHÔNG động đến */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-medium">
@@ -1318,16 +1338,63 @@ const WarehouseManagement: React.FC = () => {
           </div>
           {viewMode === 'grid' ? <WarehouseGrid cells={filteredCells} onCellClick={handleCellClick} /> : <WarehouseList cells={filteredCells} onCellClick={handleCellClick} userRole={currentUser?.role || ''} />}
         </div>
+        
+        {/* Form Tổng quan - Chỉ hiển thị khi có permission */}
+        {permissionsLoaded && hasPermission('view_dashboard') && (
+          <div className="bg-blue-50 rounded-lg shadow-sm p-6 mb-6 border-l-4 border-blue-500">
+            <div className="flex items-center mb-4">
+              <div className="bg-blue-500 text-white p-2 rounded-lg mr-3">
+                <LayoutDashboardIcon className="h-5 w-5" />
+              </div>
+              <h2 className="text-lg font-medium text-blue-900">
+                Form Tổng quan
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-lg shadow-sm">
+                <h3 className="font-medium text-gray-900 mb-2">Thống kê tổng quan</h3>
+                <p className="text-sm text-gray-600">Đây là form tổng quan được hiển thị khi có permission view_dashboard</p>
+              </div>
+              <div className="bg-white p-4 rounded-lg shadow-sm">
+                <h3 className="font-medium text-gray-900 mb-2">Báo cáo nhanh</h3>
+                <p className="text-sm text-gray-600">Các báo cáo quan trọng nhất</p>
+              </div>
+              <div className="bg-white p-4 rounded-lg shadow-sm">
+                <h3 className="font-medium text-gray-900 mb-2">Hoạt động gần đây</h3>
+                <p className="text-sm text-gray-600">Lịch sử hoạt động mới nhất</p>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Cell Details Modal */}
         {selectedCell && !isDragMode && <WarehouseCellDetails cell={selectedCell} onClose={() => setSelectedCell(null)} userRole={currentUser?.role || ''} />}
         {/* Import Modal */}
-        {showImportModal && <ImportModal onClose={() => setShowImportModal(false)} warehouse={selectedWarehouse} warehouseId={selectedWarehouseId || undefined} />}
+        {showImportModal && <CreateImportOrderForm onClose={() => setShowImportModal(false)} onSuccess={() => setShowImportModal(false)} preSelectedWarehouseId={selectedWarehouseId || undefined} />}
         {/* Export Modal */}
-        {showExportModal && <CreateExportOrderForm onClose={() => setShowExportModal(false)} onSuccess={() => setShowExportModal(false)} />}
+        {showExportModal && <CreateExportOrderForm onClose={() => setShowExportModal(false)} onSuccess={() => setShowExportModal(false)} preSelectedWarehouseId={selectedWarehouseId || undefined} />}
         {/* Maintenance Modal */}
-        {showMaintenanceModal && <MaintenanceModal onClose={() => setShowMaintenanceModal(false)} warehouse={selectedWarehouse} />}
+        {showMaintenanceModal && <MaintenanceModal 
+          onClose={() => setShowMaintenanceModal(false)} 
+          warehouse={selectedWarehouse} 
+          warehouseId={selectedWarehouseId || undefined}
+          warehouseCellId={selectedCell?.id}
+        />}
         {/* Inventory Check Modal */}
-        {showInventoryCheckModal && <InventoryCheckModal onClose={() => setShowInventoryCheckModal(false)} warehouse={selectedWarehouse} />}
+        {showInventoryCheckModal && <InventoryCheckModal 
+          onClose={() => setShowInventoryCheckModal(false)} 
+          warehouse={selectedWarehouse} 
+          warehouseId={selectedWarehouseId || 1}
+        />}
+        {/* Inventory Management Modal */}
+        {showInventoryManagement && <InventoryManagementModal 
+          onClose={() => setShowInventoryManagement(false)} 
+          warehouseId={selectedWarehouseId || 1}
+        />}
+        {/* Maintenance Management Modal */}
+        {showMaintenanceManagement && <MaintenanceManagementModal 
+          onClose={() => setShowMaintenanceManagement(false)} 
+          warehouseId={selectedWarehouseId || undefined}
+        />}
         {/* Warehouse Config Modal */}
         {showConfigModal && <WarehouseConfigModal 
           onClose={() => setShowConfigModal(false)} 
@@ -1346,11 +1413,33 @@ const WarehouseManagement: React.FC = () => {
           onGridSizeChange={handleGridSizeChange} 
         />}
         {/* Permissions Modal */}
-        {showPermissionsModal && <PermissionsModal onClose={() => setShowPermissionsModal(false)} onSave={permissionsData => {
+        {showPermissionsModal && <PermissionsModal onClose={() => setShowPermissionsModal(false)} onSave={async (permissionsData) => {
         console.log('Saved permissions:', permissionsData);
         setShowPermissionsModal(false);
-        showNotification('Đã lưu phân quyền thành công!', 'success');
+        
+        // Force page reload immediately to ensure UI updates
+        window.location.reload();
       }} />}
+      
+      {/* Dashboard Permission Toggle Modal */}
+      {showDashboardToggle && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div className="bg-orange-600 text-white px-6 py-4 rounded-t-lg flex justify-between items-center">
+              <h2 className="text-xl font-semibold">Ẩn/Hiện Form Tổng quan</h2>
+              <button
+                onClick={() => setShowDashboardToggle(false)}
+                className="text-white hover:text-gray-200 transition-colors"
+              >
+                <XIcon className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <DashboardPermissionToggle />
+            </div>
+          </div>
+        </div>
+      )}
         {/* Production Control Modal */}
         {showProductionControlModal && <ProductionControlModal onClose={() => setShowProductionControlModal(false)} onSave={machines => {
         console.log('Saved machine settings:', machines);

@@ -1,5 +1,5 @@
 // API Service for connecting to backend
-const API_BASE_URL = 'http://localhost:5187/api'; // Backend running on port 5187
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5187/api';
 
 class ApiService {
   private baseURL: string;
@@ -70,14 +70,14 @@ class ApiService {
             } else {
               errorData = { message: errorText };
             }
-            console.error('❌ Response error:', errorData);
+            // console.error('❌ Response error:', errorData);
           } else {
             errorData = { message: `HTTP ${response.status}: ${response.statusText}` };
-            console.error('❌ Response error (empty body):', errorData);
+            // console.error('❌ Response error (empty body):', errorData);
           }
         } catch (parseError) {
           errorData = { message: `HTTP ${response.status}: ${response.statusText}` };
-          console.error('❌ Response error (parse failed):', parseError);
+          // console.error('❌ Response error (parse failed):', parseError);
         }
         
         if (response.status === 401) {
@@ -114,10 +114,18 @@ class ApiService {
         // If not JSON, return text response
         const text = await response.text();
         console.log('📥 Response text:', text);
-        return { success: true, data: text };
+        return { success: true, data: text } as T;
       }
     } catch (error) {
       console.error('💥 API request failed:', error);
+      
+      // Handle 429 Too Many Requests with retry
+      if ((error as any).response?.status === 429) {
+        console.log('🔄 Rate limited, retrying in 1 second...');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return this.request<T>(url, options);
+      }
+      
       // Return error response instead of throwing
       return {
         success: false,
@@ -157,9 +165,9 @@ class ApiService {
   // Authentication endpoints
   async login(credentials: { username: string; password: string }) {
     try {
-      console.log('🔐 Attempting login with credentials:', { username: credentials.username, password: '***' });
-      console.log('🌐 API Base URL:', this.baseURL);
-      console.log('🌐 Full login URL:', `${this.baseURL}/auth/login`);
+      // console.log('🔐 Attempting login with credentials:', { username: credentials.username, password: '***' });
+      // console.log('🌐 API Base URL:', this.baseURL);
+      // console.log('🌐 Full login URL:', `${this.baseURL}/auth/login`);
       
       const response = await this.post<{
         success: boolean;
@@ -176,14 +184,14 @@ class ApiService {
         };
       }>('/auth/login', credentials);
       
-      console.log('📥 Raw login response:', response);
-      console.log('📥 Response type:', typeof response);
-      console.log('📥 Response keys:', Object.keys(response || {}));
+      // console.log('📥 Raw login response:', response);
+      // console.log('📥 Response type:', typeof response);
+      // console.log('📥 Response keys:', Object.keys(response || {}));
       
       // Check if response has success property
       if (response && typeof response === 'object' && 'success' in response) {
         if (!response.success) {
-          console.error('❌ Login failed:', response.message);
+          // console.error('❌ Login failed:', response.message);
           return response; // Return response instead of throwing error
         }
         
@@ -192,9 +200,10 @@ class ApiService {
           this.setToken(response.token);
         }
         
-        console.log('✅ Login successful!');
+        // console.log('✅ Login successful!');
         return {
           success: true,
+          message: response.message,
           token: response.token,
           user: {
             id: response.user?.id || 0,
@@ -202,12 +211,13 @@ class ApiService {
             fullName: response.user?.fullName || '',
             email: response.user?.email || '',
             role: response.user?.role || '',
+            departmentName: response.user?.departmentName || '',
             department: response.user?.departmentName || response.user?.department || ''
           }
         };
       } else {
         // Handle case where response doesn't have expected structure
-        console.error('❌ Unexpected response format:', response);
+        // console.error('❌ Unexpected response format:', response);
         return {
           success: false,
           message: 'Invalid response format from server',
@@ -216,7 +226,7 @@ class ApiService {
         };
       }
     } catch (error) {
-      console.error('💥 Login error:', error);
+      // console.error('💥 Login error:', error);
       return {
         success: false,
         message: error instanceof Error ? error.message : 'Network error',
@@ -242,8 +252,16 @@ class ApiService {
     return response;
   }
 
-  async changePassword(data: { currentPassword: string; newPassword: string }) {
+  async changePassword(data: { currentPassword: string; newPassword: string; confirmPassword: string }) {
     return this.post('/auth/change-password', data);
+  }
+
+  async updateProfile(data: { fullName?: string; email?: string; phone?: string }) {
+    return this.put('/auth/profile', data);
+  }
+
+  async getProfile() {
+    return this.get('/auth/profile');
   }
 
   // Products endpoints

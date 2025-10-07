@@ -150,7 +150,7 @@ export const useFormSecurity = () => {
       url: window.location.href
     };
     // In a real application, send to server
-    console.log('Security Event:', logEntry);
+    // console.log('Security Event:', logEntry);
     // For high severity events, notify user
     if (severity === 'error') {
       toast.error(`Cảnh báo bảo mật: ${event}`);
@@ -170,7 +170,7 @@ export const SecurityHeaders = () => {
   useEffect(() => {
     // Temporarily disable CSP for development to allow API calls
     // In production, this should be configured server-side
-    console.log('🔒 Security headers component loaded (CSP disabled for development)');
+    // console.log('🔒 Security headers component loaded (CSP disabled for development)');
   }, []);
   return null;
 };

@@ -6,12 +6,12 @@ import {
   User,
   EyeIcon,
   EyeOffIcon,
-  AlertTriangleIcon,
   ShieldIcon,
 } from 'lucide-react'
 import { useUser } from '../../context/UserContext'
 import { toast } from 'sonner'
 import { useFormSecurity, SecurityHeaders } from '../../utils/security'
+import ForgotPasswordModal from './ForgotPasswordModal'
 
 type LoginModalProps = {
   onClose: () => void
@@ -22,11 +22,11 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState('')
   const [passwordStrength, setPasswordStrength] = useState<number>(0)
   const [rememberMe, setRememberMe] = useState(false)
   const [savedUsernames, setSavedUsernames] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [showForgotPassword, setShowForgotPassword] = useState(false)
   const navigate = useNavigate()
   const { login } = useUser()
 
@@ -41,34 +41,27 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
 
   // Load saved usernames on mount
   useEffect(() => {
-    console.log('🔄 LoginModal: Loading saved usernames...')
     const savedUsername = localStorage.getItem('rememberedUsername')
     const savedUsernamesList = localStorage.getItem('savedUsernames')
-    
-    console.log('💾 Saved username:', savedUsername)
-    console.log('💾 Saved usernames list:', savedUsernamesList)
     
     // Test: Create sample data if none exists
     if (!savedUsernamesList) {
       const sampleUsernames = ['admin', 'admin123', 'testuser']
       localStorage.setItem('savedUsernames', JSON.stringify(sampleUsernames))
       setSavedUsernames(sampleUsernames)
-      console.log('🧪 Created sample usernames:', sampleUsernames)
     }
     
     if (savedUsername) {
       setUsername(savedUsername)
       setRememberMe(true)
-      console.log('✅ Loaded remembered username:', savedUsername)
     }
     
     if (savedUsernamesList) {
       try {
         const usernames = JSON.parse(savedUsernamesList)
         setSavedUsernames(usernames)
-        console.log('✅ Loaded saved usernames:', usernames)
       } catch (error) {
-        console.error('❌ Error parsing saved usernames:', error)
+        console.error('Error parsing saved usernames:', error)
       }
     }
   }, [])
@@ -105,29 +98,28 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
     setUsername(value)
     const shouldShow = value.length > 0 && savedUsernames.length > 0
     setShowSuggestions(shouldShow)
-    console.log('🔍 Username change:', { value, shouldShow, savedUsernames })
-    if (error) setError('') // Clear error when user starts typing
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError('')
     
-    console.log('🔐 LoginModal: Starting login process');
-    console.log('🔐 LoginModal: Username:', username);
     
     // Check if account is locked
     if (isLockedOut()) {
-      setError(
-        'Tài khoản tạm thời bị khóa do nhiều lần đăng nhập sai. Vui lòng thử lại sau.',
-      )
+      toast.error('Tài khoản tạm thời bị khóa', {
+        description: 'Do nhiều lần đăng nhập sai. Vui lòng thử lại sau.',
+        duration: 5000
+      })
       return
     }
     
     // Validate inputs
     const sanitizedUsername = sanitizeInput(username)
     if (!sanitizedUsername || !password) {
-      setError('Vui lòng nhập tên đăng nhập và mật khẩu')
+      toast.error('Thông tin không đầy đủ', {
+        description: 'Vui lòng nhập tên đăng nhập và mật khẩu',
+        duration: 4000
+      })
       return
     }
     
@@ -140,14 +132,9 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
     setIsLoading(true)
     
     try {
-      console.log('🔐 LoginModal: Calling real API login');
-      console.log('🔐 LoginModal: Credentials:', { username: sanitizedUsername, password: '***' });
       const success = await login({ username: sanitizedUsername, password });
-      console.log('🔐 LoginModal: Login result:', success);
-      console.log('🔐 LoginModal: Success type:', typeof success);
       
       if (success) {
-        console.log('✅ LoginModal: Success!');
         // Record successful login
         recordLoginAttempt(true)
         // Log successful login
@@ -155,23 +142,17 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
         
         // Handle remember me
         if (rememberMe) {
-          console.log('💾 Saving remembered username:', sanitizedUsername)
           localStorage.setItem('rememberedUsername', sanitizedUsername)
           
           // Add to saved usernames list if not already exists
           const currentSaved = JSON.parse(localStorage.getItem('savedUsernames') || '[]')
-          console.log('💾 Current saved usernames:', currentSaved)
           
           if (!currentSaved.includes(sanitizedUsername)) {
             const updatedSaved = [...currentSaved, sanitizedUsername].slice(-5) // Keep only last 5
             localStorage.setItem('savedUsernames', JSON.stringify(updatedSaved))
             setSavedUsernames(updatedSaved)
-            console.log('✅ Updated saved usernames:', updatedSaved)
-          } else {
-            console.log('ℹ️ Username already in saved list')
           }
         } else {
-          console.log('🗑️ Removing remembered username')
           localStorage.removeItem('rememberedUsername')
         }
         
@@ -183,22 +164,23 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
           duration: 3000,
         })
       } else {
-        console.log('❌ LoginModal: Failed!');
         // Record failed login attempt
         recordLoginAttempt(false)
-        setError('Tên đăng nhập hoặc mật khẩu không đúng')
+        toast.error('Đăng nhập thất bại', {
+          description: 'Tên đăng nhập hoặc mật khẩu không đúng',
+          duration: 4000
+        })
         logSecurityEvent(`Đăng nhập thất bại: ${sanitizedUsername}`, 'warning')
-        // KHÔNG đóng form khi đăng nhập thất bại
-        // Form sẽ vẫn mở để user thử lại
       }
     } catch (err) {
-      console.error('💥 LoginModal: Error:', err);
+      console.error('Login error:', err);
       // Record failed login attempt
       recordLoginAttempt(false)
-      setError(err instanceof Error ? err.message : 'Lỗi không xác định')
+      toast.error('Lỗi đăng nhập', {
+        description: 'Đã xảy ra lỗi trong quá trình đăng nhập. Vui lòng thử lại.',
+        duration: 4000
+      })
       logSecurityEvent(`Đăng nhập thất bại: ${sanitizedUsername}`, 'warning')
-      // KHÔNG đóng form khi có lỗi
-      // Form sẽ vẫn mở để user thử lại
     } finally {
       setIsLoading(false)
     }
@@ -239,12 +221,6 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
             <input type="hidden" name="_csrf" value={csrfToken} />
           </div>
 
-          {error && (
-            <div className="mb-4 bg-red-50 border-l-4 border-red-500 p-4 text-red-700 flex items-center">
-              <AlertTriangleIcon className="h-5 w-5 mr-2 text-red-500" />
-              <p>{error}</p>
-            </div>
-          )}
 
           <div className="mb-4">
             <label
@@ -310,7 +286,6 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value)
-                  if (error) setError('') // Clear error when user starts typing
                 }}
                 className="pl-10 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                 placeholder="Nhập mật khẩu"
@@ -373,18 +348,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
               </label>
             </div>
             <div className="text-sm">
-              <a
-                href="#"
+              <button
+                type="button"
                 className="font-medium text-indigo-600 hover:text-indigo-500"
-                onClick={(e) => {
-                  e.preventDefault()
-                  toast.info(
-                    'Vui lòng liên hệ quản trị viên để đặt lại mật khẩu',
-                  )
-                }}
+                onClick={() => setShowForgotPassword(true)}
               >
                 Quên mật khẩu?
-              </a>
+              </button>
             </div>
           </div>
 
@@ -425,18 +395,13 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
               Chưa có tài khoản?{' '}
-              <a
-                href="#"
+              <button
+                type="button"
                 className="font-medium text-indigo-600 hover:text-indigo-500"
-                onClick={(e) => {
-                  e.preventDefault()
-                  toast.info(
-                    'Vui lòng liên hệ quản trị viên để tạo tài khoản mới',
-                  )
-                }}
+                onClick={() => setShowForgotPassword(true)}
               >
                 Liên hệ quản trị viên
-              </a>
+              </button>
             </p>
           </div>
 
@@ -448,6 +413,16 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose }) => {
           </div>
         </form>
       </div>
+
+      {/* Forgot Password Modal */}
+      <ForgotPasswordModal
+        isOpen={showForgotPassword}
+        onClose={() => setShowForgotPassword(false)}
+        onSuccess={() => {
+          setShowForgotPassword(false);
+          toast.success('Yêu cầu đã được gửi thành công!');
+        }}
+      />
     </div>
   )
 }

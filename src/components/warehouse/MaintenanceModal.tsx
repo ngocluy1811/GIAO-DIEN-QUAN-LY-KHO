@@ -1,24 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { XIcon, WrenchIcon, CheckIcon, AlertCircleIcon } from 'lucide-react';
+import { apiService } from '../../services/ApiService';
+import { toast } from 'sonner';
+import { useUser } from '../../context/UserContext';
 type MaintenanceModalProps = {
   onClose: () => void;
   warehouse: string;
+  warehouseId?: number;
+  warehouseCellId?: number;
 };
 const MaintenanceModal: React.FC<MaintenanceModalProps> = ({
   onClose,
-  warehouse
+  warehouse,
+  warehouseId,
+  warehouseCellId
 }) => {
+  const { currentUser } = useUser();
   const [formData, setFormData] = useState({
+    title: '',
     location: '',
     maintenanceType: '',
     priority: 'medium',
     assignedTo: '',
     scheduledDate: '',
     estimatedDuration: '',
-    description: ''
+    description: '',
+    notes: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+
+  // Load employees on component mount
+  useEffect(() => {
+    const loadEmployees = async () => {
+      try {
+        setLoadingEmployees(true);
+        const response = await apiService.get('/maintenance/employees') as any;
+        if (response.success) {
+          setEmployees(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading employees:', error);
+        toast.error('❌ Lỗi khi tải danh sách nhân viên', {
+          description: 'Vui lòng thử lại sau',
+          duration: 4000,
+        });
+      } finally {
+        setLoadingEmployees(false);
+      }
+    };
+
+    loadEmployees();
+  }, []);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const {
       name,
@@ -29,18 +65,47 @@ const MaintenanceModal: React.FC<MaintenanceModalProps> = ({
       [name]: value
     }));
   };
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate API request
-    setTimeout(() => {
+    
+    try {
+      const requestData = {
+        title: formData.title || `Bảo trì ${formData.location}`,
+        description: formData.description,
+        location: formData.location,
+        maintenanceType: formData.maintenanceType,
+        priority: formData.priority,
+        assignedTo: formData.assignedTo,
+        scheduledDate: new Date(formData.scheduledDate).toISOString(),
+        estimatedDuration: formData.estimatedDuration,
+        notes: formData.notes,
+        warehouseId: warehouseId || 1, // Default warehouse ID
+        warehouseCellId: warehouseCellId,
+        createdBy: formData.assignedTo || currentUser?.username || 'System'
+      };
+
+      await apiService.post('/maintenance', requestData);
+      
       setIsSubmitting(false);
       setSubmitSuccess(true);
+      toast.success('🔧 Tạo yêu cầu bảo trì thành công!', {
+        description: 'Yêu cầu bảo trì đã được gửi đến bộ phận kỹ thuật',
+        duration: 4000,
+      });
+      
       // Close modal after showing success message
       setTimeout(() => {
         onClose();
       }, 1500);
-    }, 1000);
+    } catch (error) {
+      console.error('Error creating maintenance request:', error);
+      setIsSubmitting(false);
+      toast.error('❌ Lỗi khi tạo yêu cầu bảo trì', {
+        description: 'Vui lòng thử lại sau',
+        duration: 4000,
+      });
+    }
   };
   return <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto py-8">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl">
@@ -77,6 +142,20 @@ const MaintenanceModal: React.FC<MaintenanceModalProps> = ({
                     <span className="font-semibold">{warehouse}</span>
                   </p>
                 </div>
+              </div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Tiêu đề yêu cầu bảo trì <span className="text-red-500">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500" 
+                  name="title" 
+                  value={formData.title} 
+                  onChange={handleChange} 
+                  placeholder="VD: Bảo trì hệ thống thông gió kho A" 
+                  required 
+                />
               </div>
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
@@ -135,13 +214,26 @@ const MaintenanceModal: React.FC<MaintenanceModalProps> = ({
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Nhân viên phụ trách <span className="text-red-500">*</span>
                 </label>
-                <select className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500" name="assignedTo" value={formData.assignedTo} onChange={handleChange} required>
-                  <option value="">Chọn nhân viên</option>
-                  <option value="NV001">Nguyễn Văn Minh (NV001)</option>
-                  <option value="NV008">Phạm Văn Nam (NV008)</option>
-                  <option value="NV012">Trần Thị Hoa (NV012)</option>
-                  <option value="NV015">Lê Văn Tùng (NV015)</option>
+                <select 
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500" 
+                  name="assignedTo" 
+                  value={formData.assignedTo} 
+                  onChange={handleChange} 
+                  required
+                  disabled={loadingEmployees}
+                >
+                  <option value="">
+                    {loadingEmployees ? 'Đang tải danh sách nhân viên...' : 'Chọn nhân viên'}
+                  </option>
+                  {employees.map(employee => (
+                    <option key={employee.id} value={employee.username}>
+                      {employee.fullName || employee.username} ({employee.username})
+                    </option>
+                  ))}
                 </select>
+                {loadingEmployees && (
+                  <p className="text-sm text-gray-500 mt-1">Đang tải danh sách nhân viên...</p>
+                )}
               </div>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">

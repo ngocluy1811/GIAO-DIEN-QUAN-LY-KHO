@@ -4,18 +4,26 @@ import { usePermission } from '../context/PermissionContext';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiService } from '../services/ApiService';
+
 type Product = {
-  id: string;
-  code: string;
-  name: string;
+  id: number;
+  productCode: string;
+  productName: string;
   category: string;
-  stock: number;
-  unit: string;
+  unitPrice: number;
   price: number;
-  costPrice: number;
-  supplier: string;
-  lastUpdated: string;
-  status: 'active' | 'inactive' | 'low';
+  unit: string;
+  minStockLevel: number;
+  maxStockLevel: number;
+  status: string;
+  supplierId?: number;
+  supplierName?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  // Calculated fields
+  currentStock?: number;
+  stockStatus?: 'active' | 'inactive' | 'low';
 };
 const Products: React.FC = () => {
   const {
@@ -32,113 +40,74 @@ const Products: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  // Mock product data
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+
+  // Load products from API
   useEffect(() => {
-    // Simulate API call to fetch products
-    setTimeout(() => {
-      const mockProducts: Product[] = [{
-        id: 'P001',
-        code: 'NPK-16-16-8',
-        name: 'NPK 16-16-8',
-        category: 'Phân bón NPK',
-        stock: 1250,
-        unit: 'bao',
-        price: 320000,
-        costPrice: 280000,
-        supplier: 'Công ty Phân bón Cà Mau',
-        lastUpdated: '10/05/2023',
-        status: 'active'
-      }, {
-        id: 'P002',
-        code: 'NPK-20-20-15',
-        name: 'NPK 20-20-15',
-        category: 'Phân bón NPK',
-        stock: 850,
-        unit: 'bao',
-        price: 350000,
-        costPrice: 310000,
-        supplier: 'Công ty Phân bón Cà Mau',
-        lastUpdated: '09/05/2023',
-        status: 'active'
-      }, {
-        id: 'P003',
-        code: 'URE-46N',
-        name: 'Urê 46% N',
-        category: 'Phân đạm',
-        stock: 320,
-        unit: 'bao',
-        price: 280000,
-        costPrice: 240000,
-        supplier: 'Công ty Phân bón Phú Mỹ',
-        lastUpdated: '08/05/2023',
-        status: 'low'
-      }, {
-        id: 'P004',
-        code: 'DAP-18-46',
-        name: 'DAP 18-46',
-        category: 'Phân lân',
-        stock: 720,
-        unit: 'bao',
-        price: 370000,
-        costPrice: 330000,
-        supplier: 'Công ty DAP Đình Vũ',
-        lastUpdated: '07/05/2023',
-        status: 'active'
-      }, {
-        id: 'P005',
-        code: 'KCL-60K2O',
-        name: 'KCl 60% K2O',
-        category: 'Phân kali',
-        stock: 480,
-        unit: 'bao',
-        price: 310000,
-        costPrice: 270000,
-        supplier: 'Công ty TNHH Kali Phú Mỹ',
-        lastUpdated: '06/05/2023',
-        status: 'active'
-      }, {
-        id: 'P006',
-        code: 'NPK-16-16-16',
-        name: 'NPK 16-16-16',
-        category: 'Phân bón NPK',
-        stock: 0,
-        unit: 'bao',
-        price: 340000,
-        costPrice: 300000,
-        supplier: 'Công ty Phân bón Cà Mau',
-        lastUpdated: '05/05/2023',
-        status: 'inactive'
-      }, {
-        id: 'P007',
-        code: 'URE-COATING',
-        name: 'Urê Coating 45%',
-        category: 'Phân đạm',
-        stock: 150,
-        unit: 'bao',
-        price: 300000,
-        costPrice: 260000,
-        supplier: 'Công ty Phân bón Phú Mỹ',
-        lastUpdated: '04/05/2023',
-        status: 'low'
-      }];
-      setProducts(mockProducts);
-      setFilteredProducts(mockProducts);
-      setIsLoading(false);
-    }, 1000);
+    loadProducts();
+    loadSuppliers();
   }, []);
+
+  const loadProducts = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiService.get('/products?page=1&pageSize=100') as any;
+      
+      if (response.success && response.data) {
+        const productsData = response.data.map((product: any) => ({
+          ...product,
+          // Calculate stock status based on current stock vs min/max levels
+          stockStatus: calculateStockStatus(product.currentStock || 0, product.minStockLevel, product.maxStockLevel)
+        }));
+        
+        setProducts(productsData);
+        setFilteredProducts(productsData);
+      } else {
+        toast.error('Không thể tải danh sách sản phẩm');
+        setProducts([]);
+        setFilteredProducts([]);
+      }
+    } catch (error) {
+      console.error('Error loading products:', error);
+      toast.error('Có lỗi xảy ra khi tải danh sách sản phẩm');
+      setProducts([]);
+      setFilteredProducts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadSuppliers = async () => {
+    try {
+      const response = await apiService.get('/suppliers') as any;
+      if (response.success && response.data) {
+        setSuppliers(response.data);
+      }
+    } catch (error) {
+      console.error('Error loading suppliers:', error);
+    }
+  };
+
+  const calculateStockStatus = (currentStock: number, minLevel: number, maxLevel: number): 'active' | 'inactive' | 'low' => {
+    if (currentStock === 0) return 'inactive';
+    if (currentStock <= minLevel) return 'low';
+    return 'active';
+  };
   // Filter products based on search query, category and status
   useEffect(() => {
     const filtered = products.filter(product => {
       // Apply search filter
-      if (searchQuery && !product.name.toLowerCase().includes(searchQuery.toLowerCase()) && !product.code.toLowerCase().includes(searchQuery.toLowerCase())) {
+      if (searchQuery && 
+          !product.productName.toLowerCase().includes(searchQuery.toLowerCase()) && 
+          !product.productCode.toLowerCase().includes(searchQuery.toLowerCase())) {
         return false;
       }
       // Apply category filter
       if (categoryFilter !== 'all' && product.category !== categoryFilter) {
         return false;
       }
-      // Apply status filter
-      if (statusFilter !== 'all' && product.status !== statusFilter) {
+      // Apply status filter - use stockStatus instead of status
+      if (statusFilter !== 'all' && product.stockStatus !== statusFilter) {
         return false;
       }
       return true;
@@ -149,18 +118,49 @@ const Products: React.FC = () => {
   const categories = [...new Set(products.map(product => product.category))];
   // Handle refresh
   const handleRefresh = () => {
-    setIsLoading(true);
+    loadProducts();
     toast.info('Đang tải lại dữ liệu sản phẩm...');
-    // Simulate API call to refresh data
-    setTimeout(() => {
-      setIsLoading(false);
-      toast.success('Đã tải lại dữ liệu sản phẩm thành công');
-    }, 1000);
   };
+
   // Handle add product
   const handleAddProduct = () => {
     setShowAddProductModal(true);
-    toast.info('Chức năng thêm sản phẩm đang được phát triển');
+  };
+
+  // Handle edit product
+  const handleEditProduct = (product: Product) => {
+    // TODO: Implement edit product modal
+    toast.info('Chức năng chỉnh sửa sản phẩm đang được phát triển');
+  };
+
+  // Handle delete product
+  const handleDeleteProduct = async (productId: number) => {
+    if (window.confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) {
+      try {
+        const response = await apiService.delete(`/products/${productId}`) as any;
+        if (response.success) {
+          toast.success('Xóa sản phẩm thành công');
+          loadProducts();
+        } else {
+          toast.error('Không thể xóa sản phẩm');
+        }
+      } catch (error) {
+        console.error('Error deleting product:', error);
+        toast.error('Có lỗi xảy ra khi xóa sản phẩm');
+      }
+    }
+  };
+
+  // Handle export products
+  const handleExportProducts = () => {
+    // TODO: Implement export functionality
+    toast.info('Chức năng xuất Excel đang được phát triển');
+  };
+
+  // Handle import products
+  const handleImportProducts = () => {
+    // TODO: Implement import functionality
+    toast.info('Chức năng nhập Excel đang được phát triển');
   };
   // Format currency
   const formatCurrency = (amount: number) => {
@@ -218,7 +218,7 @@ const Products: React.FC = () => {
           <div>
             <p className="text-sm text-gray-500">Còn hàng</p>
             <p className="text-2xl font-semibold">
-              {products.filter(p => p.status === 'active').length}
+              {products.filter(p => p.stockStatus === 'active').length}
             </p>
           </div>
         </div>
@@ -229,7 +229,7 @@ const Products: React.FC = () => {
           <div>
             <p className="text-sm text-gray-500">Sắp hết hàng</p>
             <p className="text-2xl font-semibold">
-              {products.filter(p => p.status === 'low').length}
+              {products.filter(p => p.stockStatus === 'low').length}
             </p>
           </div>
         </div>
@@ -240,7 +240,7 @@ const Products: React.FC = () => {
           <div>
             <p className="text-sm text-gray-500">Hết hàng</p>
             <p className="text-2xl font-semibold">
-              {products.filter(p => p.status === 'inactive').length}
+              {products.filter(p => p.stockStatus === 'inactive').length}
             </p>
           </div>
         </div>
@@ -276,11 +276,11 @@ const Products: React.FC = () => {
                 <PlusIcon className="h-5 w-5 mr-1" />
                 Thêm sản phẩm
               </button>}
-            {hasPermission('export_products') && <button className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-green-700 transition-colors">
+            {hasPermission('export_products') && <button className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-green-700 transition-colors" onClick={handleExportProducts}>
                 <DownloadIcon className="h-5 w-5 mr-1" />
                 Xuất Excel
               </button>}
-            {hasPermission('import_products') && <button className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-blue-700 transition-colors">
+            {hasPermission('import_products') && <button className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-blue-700 transition-colors" onClick={handleImportProducts}>
                 <UploadIcon className="h-5 w-5 mr-1" />
                 Nhập Excel
               </button>}
@@ -329,36 +329,46 @@ const Products: React.FC = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredProducts.map(product => <tr key={product.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {product.code}
+                      {product.productCode}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-medium text-gray-900">
-                        {product.name}
+                        {product.productName}
                       </div>
                       <div className="text-xs text-gray-500">
-                        {product.supplier}
+                        {product.supplierName || 'Chưa có nhà cung cấp'}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {product.category}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {product.stock} {product.unit}
+                      <div>
+                        <div className="font-medium">{product.currentStock || 0} {product.unit}</div>
+                        <div className="text-xs text-gray-400">
+                          Min: {product.minStockLevel} | Max: {product.maxStockLevel}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatCurrency(product.price)}
+                      <div>
+                        <div className="font-medium">{formatCurrency(product.price)}</div>
+                        <div className="text-xs text-gray-400">
+                          Giá gốc: {formatCurrency(product.unitPrice)}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeColor(product.status)}`}>
-                        {getStatusText(product.status)}
+                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeColor(product.stockStatus || 'inactive')}`}>
+                        {getStatusText(product.stockStatus || 'inactive')}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex justify-end space-x-2">
-                        {hasPermission('edit_products') && <button className="text-indigo-600 hover:text-indigo-900">
+                        {hasPermission('edit_products') && <button className="text-indigo-600 hover:text-indigo-900" onClick={() => handleEditProduct(product)}>
                             <EditIcon className="h-5 w-5" />
                           </button>}
-                        {hasPermission('delete_products') && <button className="text-red-600 hover:text-red-900">
+                        {hasPermission('delete_products') && <button className="text-red-600 hover:text-red-900" onClick={() => handleDeleteProduct(product.id)}>
                             <TrashIcon className="h-5 w-5" />
                           </button>}
                       </div>

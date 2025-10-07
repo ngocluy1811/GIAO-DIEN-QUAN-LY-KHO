@@ -27,7 +27,8 @@ const Sidebar = () => {
     id: 'menu_dashboard',
     path: '/dashboard',
     icon: <LayoutDashboardIcon className="h-5 w-5" />,
-    label: 'Tổng quan'
+    label: 'Tổng quan',
+    permission: 'view_dashboard'
   }, {
     id: 'menu_warehouse',
     path: '/warehouse',

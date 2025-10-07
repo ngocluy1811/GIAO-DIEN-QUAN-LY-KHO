@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { PlusIcon, EditIcon, TrashIcon, Search, User as UserIcon, XIcon, AlertCircleIcon, ShieldIcon, Building2Icon, SettingsIcon } from 'lucide-react';
+import { PlusIcon, EditIcon, TrashIcon, Search, User as UserIcon, XIcon, AlertCircleIcon, ShieldIcon, Building2Icon, SettingsIcon, EyeIcon } from 'lucide-react';
 import { usePermission } from '../../context/PermissionContext';
 import UserFormModal from './UserFormModal';
+import UserDetailModal from './UserDetailModal';
 import DepartmentManagement from './DepartmentManagement';
 import CompanyManagement from './CompanyManagement';
 import PermissionModal from './PermissionModal';
@@ -18,6 +19,7 @@ const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showUserModal, setShowUserModal] = useState(false);
+  const [showUserDetailModal, setShowUserDetailModal] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRole, setFilterRole] = useState('all');
@@ -82,6 +84,11 @@ const UserManagement: React.FC = () => {
   const handleEditUser = (userId: number) => {
     setSelectedUserId(userId);
     setShowUserModal(true);
+  };
+
+  const handleViewUser = (userId: number) => {
+    setSelectedUserId(userId);
+    setShowUserDetailModal(true);
   };
   const handleDeleteUser = async () => {
     if (userToDelete !== null) {
@@ -203,14 +210,24 @@ const UserManagement: React.FC = () => {
   const handleUserFormSubmit = async (userData: any) => {
     try {
       // Map frontend role IDs to backend role values
-      const roleMapping: { [key: string]: string } = {
+      const roleMapping: { [key: string | number]: string } = {
         'admin': 'admin',
         'warehouse': 'warehouse', 
         'team_leader': 'team_leader',
-        'sales': 'sales'
+        'teamleader': 'team_leader',
+        'sales': 'sales',
+        'employee': 'sales',
+        // Numeric role mappings
+        1: 'admin',
+        2: 'warehouse',
+        3: 'team_leader',
+        4: 'sales'
       };
       
       const backendRole = roleMapping[userData.role] || userData.role;
+      
+      // console.log('Frontend role:', userData.role);
+      // console.log('Mapped backend role:', backendRole);
       
       if (selectedUserId === null) {
         // Thêm người dùng mới
@@ -222,7 +239,10 @@ const UserManagement: React.FC = () => {
           password: userData.password || 'defaultPassword123',
           role: backendRole,
           companyId: userData.companyId || 1,
-          departmentId: userData.departmentId || 1
+          departmentId: userData.departmentId || 1,
+          level: userData.level || 1,
+          mustChangePassword: userData.mustChangePassword ?? true,
+          twoFactorEnabled: userData.twoFactorEnabled ?? false
         };
         await userService.createUser(createData);
         toast.success(`Đã thêm người dùng ${userData.fullName} thành công`);
@@ -234,7 +254,6 @@ const UserManagement: React.FC = () => {
       } else {
         // Cập nhật người dùng hiện có
         const updateData = {
-          id: selectedUserId,
           username: userData.username,
           email: userData.email,
           fullName: userData.fullName,
@@ -251,6 +270,12 @@ const UserManagement: React.FC = () => {
           passwordExpiresAt: (userData as any).passwordExpiresAt,
           lastLoginAt: (userData as any).lastLoginAt
         };
+        
+        // console.log('Update data being sent:', updateData);
+        // console.log('Selected user ID:', selectedUserId);
+        // console.log('twoFactorEnabled in updateData:', updateData.twoFactorEnabled);
+        // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
+        
         await userService.updateUser(selectedUserId, updateData);
         toast.success(`Đã cập nhật thông tin người dùng ${userData.fullName} thành công`);
         showNotification({
@@ -262,6 +287,7 @@ const UserManagement: React.FC = () => {
       // Reload users from API
       await loadUsers();
       setShowUserModal(false);
+      setSelectedUserId(null);
     } catch (error) {
       console.error('Lỗi khi lưu người dùng:', error);
       toast.error(`Có lỗi xảy ra khi lưu người dùng: ${error}`);
@@ -424,6 +450,13 @@ const UserManagement: React.FC = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div className="flex justify-end space-x-2">
+                    <button 
+                      className="text-green-600 hover:text-green-900 px-2 py-1 rounded hover:bg-green-50" 
+                      title="Xem chi tiết"
+                      onClick={() => handleViewUser(user.id)}
+                    >
+                      <EyeIcon className="h-4 w-4" />
+                    </button>
                     <button className="text-indigo-600 hover:text-indigo-900 px-2 py-1 rounded hover:bg-indigo-50" onClick={() => handleEditUser(user.id)}>
                       <EditIcon className="h-4 w-4" />
                     </button>
@@ -470,6 +503,9 @@ const UserManagement: React.FC = () => {
 
           {/* Form Modal người dùng */}
           {showUserModal && <UserFormModal userId={selectedUserId} onClose={() => setShowUserModal(false)} onSubmit={handleUserFormSubmit} />}
+
+          {/* User Detail Modal */}
+          {showUserDetailModal && <UserDetailModal userId={selectedUserId} onClose={() => setShowUserDetailModal(false)} />}
 
           {/* Modal xác nhận xóa người dùng */}
           {showDeleteUserModal && (

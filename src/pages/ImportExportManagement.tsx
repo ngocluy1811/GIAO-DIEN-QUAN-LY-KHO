@@ -107,7 +107,7 @@ interface ProductBatch {
 }
 
 const ImportExportManagement: React.FC = () => {
-  const { currentUserRole } = usePermission();
+  const { isButtonVisible } = usePermission();
   
   // State
   const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
@@ -851,7 +851,7 @@ const ImportExportManagement: React.FC = () => {
             <option value="Export">Xuất hàng</option>
           </select>
           <div className="flex space-x-2">
-            {activeTab === 'import' && (currentUserRole === 'admin' || currentUserRole === 'warehouse') && (
+            {activeTab === 'import' && isButtonVisible('btn_add_import_order') && (
               <button
                 onClick={handleAddImportOrder}
                 className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
@@ -860,7 +860,7 @@ const ImportExportManagement: React.FC = () => {
                 Tạo phiếu nhập
               </button>
             )}
-            {activeTab === 'export' && (currentUserRole === 'admin' || currentUserRole === 'warehouse') && (
+            {activeTab === 'export' && isButtonVisible('btn_add_export_order') && (
               <button
                 onClick={handleAddExportOrder}
                 className="flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -869,12 +869,14 @@ const ImportExportManagement: React.FC = () => {
                 Tạo phiếu xuất
               </button>
             )}
-            <button
-              onClick={handleRefresh}
-              className="flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500"
-            >
-              <RefreshCwIcon className="h-5 w-5" />
-            </button>
+            {isButtonVisible('btn_refresh_orders') && (
+              <button
+                onClick={handleRefresh}
+                className="flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500"
+              >
+                <RefreshCwIcon className="h-5 w-5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -965,14 +967,16 @@ const ImportExportManagement: React.FC = () => {
                       {order.totalValue ? formatCurrency(order.totalValue) : 'Chưa có'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                      <button
-                        onClick={() => handleViewOrder(order)}
-                        className="text-indigo-600 hover:text-indigo-900"
-                        title="Xem chi tiết"
-                      >
-                        <EyeIcon className="h-5 w-5" />
-                      </button>
-                      {(currentUserRole === 'admin' || currentUserRole === 'warehouse') && (
+                      {isButtonVisible('btn_view_order') && (
+                        <button
+                          onClick={() => handleViewOrder(order)}
+                          className="text-indigo-600 hover:text-indigo-900"
+                          title="Xem chi tiết"
+                        >
+                          <EyeIcon className="h-5 w-5" />
+                        </button>
+                      )}
+                      {isButtonVisible('btn_edit_order') && (
                         <button
                           onClick={() => handleEditOrder(order)}
                           className="text-yellow-600 hover:text-yellow-900"
@@ -981,14 +985,16 @@ const ImportExportManagement: React.FC = () => {
                           <PencilIcon className="h-5 w-5" />
                         </button>
                       )}
-                      <button
-                        onClick={() => order.orderType === 'Import' ? handlePrintImport(order) : handlePrintExport(order)}
-                        className="text-blue-600 hover:text-blue-900"
-                        title="In phiếu"
-                      >
-                        <PrinterIcon className="h-5 w-5" />
-                      </button>
-                      {(currentUserRole === 'admin' || currentUserRole === 'warehouse') && (
+                      {isButtonVisible('btn_print_order') && (
+                        <button
+                          onClick={() => order.orderType === 'Import' ? handlePrintImport(order) : handlePrintExport(order)}
+                          className="text-blue-600 hover:text-blue-900"
+                          title="In phiếu"
+                        >
+                          <PrinterIcon className="h-5 w-5" />
+                        </button>
+                      )}
+                      {isButtonVisible('btn_delete_order') && (
                         <button
                           onClick={() => handleDeleteOrder(order)}
                           className="text-red-600 hover:text-red-900"
@@ -1388,7 +1394,14 @@ const ImportExportManagement: React.FC = () => {
                               <div className="text-sm text-gray-500">{detail.batchNumber || 'Chưa có'}</div>
                               <div className="text-sm text-gray-500">{detail.cellName || 'Chưa có'}</div>
                               <div className="text-sm text-gray-500">{detail.quantity}</div>
-                              <div className="text-sm text-gray-500">{formatCurrency(detail.unitPrice)}</div>
+                              <div className="text-sm text-gray-500">
+                                {detail.unitPrice && detail.unitPrice > 0 ? 
+                                  formatCurrency(detail.unitPrice) :
+                                  (detail.totalPrice && detail.quantity && detail.quantity > 0 ? 
+                                    formatCurrency(detail.totalPrice / detail.quantity) : 
+                                    formatCurrency(0))
+                                }
+                              </div>
                               <div className="text-sm text-gray-500">{formatCurrency(detail.totalPrice)}</div>
                               <div className="text-sm text-gray-500">{detail.unit}</div>
                             </div>
@@ -1864,7 +1877,14 @@ const ImportExportManagement: React.FC = () => {
                               <div className="text-sm text-gray-500">{detail.batchNumber || 'Chưa có'}</div>
                               <div className="text-sm text-gray-500">{detail.cellName || 'Chưa có'}</div>
                               <div className="text-sm text-gray-500">{detail.quantity}</div>
-                              <div className="text-sm text-gray-500">{formatCurrency(detail.unitPrice)}</div>
+                              <div className="text-sm text-gray-500">
+                                {detail.unitPrice && detail.unitPrice > 0 ? 
+                                  formatCurrency(detail.unitPrice) :
+                                  (detail.totalPrice && detail.quantity && detail.quantity > 0 ? 
+                                    formatCurrency(detail.totalPrice / detail.quantity) : 
+                                    formatCurrency(0))
+                                }
+                              </div>
                               <div className="text-sm text-gray-500">{formatCurrency(detail.totalPrice)}</div>
                             </div>
                             <button
@@ -2068,7 +2088,14 @@ const ImportExportManagement: React.FC = () => {
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{detail.batchNumber || 'Chưa có'}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{detail.cellName || 'Chưa có'}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{detail.quantity}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatCurrency(detail.unitPrice)}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                  {detail.unitPrice && detail.unitPrice > 0 ? 
+                                    formatCurrency(detail.unitPrice) :
+                                    (detail.totalPrice && detail.quantity && detail.quantity > 0 ? 
+                                      formatCurrency(detail.totalPrice / detail.quantity) : 
+                                      formatCurrency(0))
+                                  }
+                                </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium">{formatCurrency(detail.totalPrice)}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{detail.unit}</td>
                               </tr>

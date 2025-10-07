@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardListIcon, PlusIcon, CheckCircleIcon, XCircleIcon, ClockIcon, FilterIcon, SearchIcon, RefreshCwIcon, UserIcon, CalendarIcon, AlertTriangleIcon } from 'lucide-react';
+import { PlusIcon, CheckCircleIcon, XCircleIcon, ClockIcon, SearchIcon, RefreshCwIcon, CalendarIcon, AlertTriangleIcon } from 'lucide-react';
 import { useUser } from '../context/UserContext';
 import { usePermission } from '../context/PermissionContext';
 import { Navigate } from 'react-router-dom';
+import { apiService } from '../services/ApiService';
+import { toast } from 'sonner';
 type LeaveRequest = {
   id: number;
   employeeId: string;
@@ -42,10 +44,30 @@ const LeaveRequests: React.FC = () => {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [requestToReject, setRequestToReject] = useState<number | null>(null);
-  // Load mock data
+  // Load data from API
   useEffect(() => {
-    // Generate mock data
-    const mockRequests: LeaveRequest[] = [{
+    const fetchLeaveRequests = async () => {
+      try {
+        const response = await apiService.get('/leave-requests') as any;
+        if (response.success && response.data) {
+          setRequests(response.data);
+        } else {
+          toast.error('Không thể tải danh sách đơn xin phép');
+          setRequests([]);
+        }
+      } catch (error) {
+        console.error('Failed to fetch leave requests:', error);
+        toast.error('Lỗi khi tải danh sách đơn xin phép');
+        setRequests([]);
+      }
+    };
+
+    fetchLeaveRequests();
+  }, []);
+
+  // Mock data function
+  const getMockLeaveRequests = (): LeaveRequest[] => {
+    return [{
       id: 1001,
       employeeId: 'NV001',
       employeeName: 'Nguyễn Văn A',
@@ -132,8 +154,7 @@ const LeaveRequests: React.FC = () => {
       status: 'pending',
       requestDate: '2023-07-10'
     }];
-    setRequests(mockRequests);
-  }, [currentUser]);
+  };
   // Filter requests based on status, type, and search query
   // Also filter by current user unless they have admin role
   const filteredRequests = requests.filter(request => {
@@ -166,26 +187,45 @@ const LeaveRequests: React.FC = () => {
     setShowNewRequestModal(true);
   };
   // Handle request approval
-  const handleApproveRequest = (id: number) => {
+  const handleApproveRequest = async (id: number) => {
     if (!hasPermission('approve_leave_requests')) {
-      alert('Bạn không có quyền phê duyệt đơn xin phép!');
+      toast.error('Bạn không có quyền phê duyệt đơn xin phép!');
       return;
     }
-    setRequests(prevRequests => prevRequests.map(request => request.id === id ? {
-      ...request,
-      status: 'approved',
-      approvedBy: currentUser?.username || 'Admin',
-      approvedDate: new Date().toISOString().split('T')[0],
-      comments: 'Đã duyệt'
-    } : request));
-    if (selectedRequest && selectedRequest.id === id) {
-      setSelectedRequest({
-        ...selectedRequest,
-        status: 'approved',
+    
+    try {
+      // Call API to approve request
+      const response = await apiService.post(`/leave-requests/${id}/approve`, {
         approvedBy: currentUser?.username || 'Admin',
-        approvedDate: new Date().toISOString().split('T')[0],
         comments: 'Đã duyệt'
-      });
+      }) as any;
+
+      if (response.success) {
+        toast.success('Duyệt đơn xin phép thành công!');
+        // Update local state
+        setRequests(prevRequests => prevRequests.map(request => request.id === id ? {
+          ...request,
+          status: 'approved',
+          approvedBy: currentUser?.username || 'Admin',
+          approvedDate: new Date().toISOString().split('T')[0],
+          comments: 'Đã duyệt'
+        } : request));
+        
+        if (selectedRequest && selectedRequest.id === id) {
+          setSelectedRequest({
+            ...selectedRequest,
+            status: 'approved',
+            approvedBy: currentUser?.username || 'Admin',
+            approvedDate: new Date().toISOString().split('T')[0],
+            comments: 'Đã duyệt'
+          });
+        }
+      } else {
+        toast.error('Lỗi khi duyệt đơn xin phép');
+      }
+    } catch (error) {
+      console.error('Approve request error:', error);
+      toast.error('Lỗi khi duyệt đơn xin phép');
     }
   };
   // Show reject modal
@@ -199,28 +239,47 @@ const LeaveRequests: React.FC = () => {
     setShowRejectModal(true);
   };
   // Handle request rejection with custom modal
-  const handleRejectRequest = () => {
+  const handleRejectRequest = async () => {
     if (requestToReject && rejectReason.trim()) {
-      setRequests(prevRequests => prevRequests.map(request => request.id === requestToReject ? {
-        ...request,
-        status: 'rejected',
-        approvedBy: currentUser?.username || 'Admin',
-        approvedDate: new Date().toISOString().split('T')[0],
-        comments: rejectReason.trim()
-      } : request));
-      if (selectedRequest && selectedRequest.id === requestToReject) {
-        setSelectedRequest({
-          ...selectedRequest,
-          status: 'rejected',
+      try {
+        // Call API to reject request
+        const response = await apiService.post(`/leave-requests/${requestToReject}/reject`, {
           approvedBy: currentUser?.username || 'Admin',
-          approvedDate: new Date().toISOString().split('T')[0],
           comments: rejectReason.trim()
-        });
+        }) as any;
+
+        if (response.success) {
+          toast.success('Từ chối đơn xin phép thành công!');
+          // Update local state
+          setRequests(prevRequests => prevRequests.map(request => request.id === requestToReject ? {
+            ...request,
+            status: 'rejected',
+            approvedBy: currentUser?.username || 'Admin',
+            approvedDate: new Date().toISOString().split('T')[0],
+            comments: rejectReason.trim()
+          } : request));  
+          
+          if (selectedRequest && selectedRequest.id === requestToReject) {
+            setSelectedRequest({
+              ...selectedRequest,
+              status: 'rejected',
+              approvedBy: currentUser?.username || 'Admin',
+              approvedDate: new Date().toISOString().split('T')[0],
+              comments: rejectReason.trim()
+            });
+          }
+        } else {
+          toast.error('Lỗi khi từ chối đơn xin phép');
+        }
+      } catch (error) {
+        console.error('Reject request error:', error);
+        toast.error('Lỗi khi từ chối đơn xin phép');
+      } finally {
+        // Close the modal
+        setShowRejectModal(false);
+        setRequestToReject(null);
+        setRejectReason('');
       }
-      // Close the modal
-      setShowRejectModal(false);
-      setRequestToReject(null);
-      setRejectReason('');
     }
   };
   // Cancel rejection
@@ -273,37 +332,42 @@ const LeaveRequests: React.FC = () => {
     }
   };
   // Handle form submission for new request
-  const handleSubmitNewRequest = (e: React.FormEvent) => {
+  const handleSubmitNewRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Get form data
-    const form = e.target as HTMLFormElement;
-    const formData = new FormData(form);
-    const type = formData.get('leaveType') as string;
-    const startDate = formData.get('startDate') as string;
-    const endDate = formData.get('endDate') as string;
-    const days = Number(formData.get('days'));
-    const reason = formData.get('reason') as string;
-    // Create new request
-    const newRequest: LeaveRequest = {
-      id: Math.max(...requests.map(r => r.id)) + 1,
-      employeeId: currentUser?.username || 'anonymous',
-      employeeName: currentUser?.username || 'Anonymous User',
-      department: currentUser?.role === 'warehouse' ? 'Kho hàng' : currentUser?.role === 'team_leader' ? 'Sản xuất' : currentUser?.role === 'sales' ? 'Kinh doanh' : 'Ban điều hành',
-      position: currentUser?.role === 'admin' ? 'Quản trị viên' : currentUser?.role === 'team_leader' ? 'Tổ trưởng' : 'Nhân viên',
-      type: type as any,
-      startDate,
-      endDate,
-      totalDays: days,
-      reason,
-      status: 'pending',
-      requestDate: new Date().toISOString().split('T')[0]
-    };
-    // Add to requests
-    setRequests([...requests, newRequest]);
-    // Close modal
-    setShowNewRequestModal(false);
-    // Show success message
-    alert('Đã gửi đơn xin phép thành công!');
+    try {
+      // Get form data
+      const form = e.target as HTMLFormElement;
+      const formData = new FormData(form);
+      const type = formData.get('leaveType') as string;
+      const startDate = formData.get('startDate') as string;
+      const endDate = formData.get('endDate') as string;
+      const days = Number(formData.get('days'));
+      const reason = formData.get('reason') as string;
+
+      // Call API to create leave request
+      const response = await apiService.createLeaveRequest({
+        type,
+        startDate,
+        endDate,
+        totalDays: days,
+        reason
+      }) as any;
+
+      if (response.success) {
+        toast.success('Đã gửi đơn xin phép thành công!');
+        setShowNewRequestModal(false);
+        // Refresh the list
+        const fetchResponse = await apiService.get('/leave-requests') as any;
+        if (fetchResponse.success && fetchResponse.data) {
+          setRequests(fetchResponse.data);
+        }
+      } else {
+        toast.error(response.message || 'Có lỗi xảy ra khi gửi đơn xin phép');
+      }
+    } catch (error) {
+      console.error('Error creating leave request:', error);
+      toast.error('Có lỗi xảy ra khi gửi đơn xin phép');
+    }
   };
   return <div className="w-full px-4">
       <div className="flex justify-between items-center mb-6">

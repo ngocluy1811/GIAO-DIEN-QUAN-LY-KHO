@@ -94,6 +94,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
     warehouseCellId: preSelectedWarehouseCellId ? preSelectedWarehouseCellId.toString() : '',
     quantity: 0,
     unitPrice: 0,
+    totalPrice: 0,
     batchNumber: '',
     productionDate: '',
     expiryDate: '',
@@ -128,6 +129,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       loadWarehouseCells(preSelectedWarehouseId);
     }
   }, [preSelectedWarehouseId]);
+
+  // Calculate totalPrice when quantity or unitPrice changes
+  useEffect(() => {
+    const totalPrice = newDetail.quantity * newDetail.unitPrice;
+    setNewDetail(prev => ({ ...prev, totalPrice }));
+  }, [newDetail.quantity, newDetail.unitPrice]);
 
   // Load products from API
   const loadProducts = async () => {
@@ -264,6 +271,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       warehouseCellId: preSelectedWarehouseCellId ? preSelectedWarehouseCellId.toString() : '',
       quantity: 0,
       unitPrice: 0,
+      totalPrice: 0,
       batchNumber: '',
       productionDate: '',
       expiryDate: '',
@@ -358,6 +366,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
             warehouseCellId: parseInt(detail.warehouseCellId),
             quantity: detail.quantity,
             unitPrice: detail.unitPrice,
+            totalPrice: detail.totalPrice,
             batchNumber: detail.batchNumber,
             productionDate: detail.productionDate || null,
             expiryDate: detail.expiryDate || null,
@@ -598,7 +607,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
             {/* Danh sách hàng nhập */}
             <div className="bg-green-50 p-4 rounded-lg">
               <h4 className="text-md font-medium text-gray-900 mb-4">Danh sách hàng nhập</h4>
-              <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
+              <div className="grid grid-cols-1 md:grid-cols-7 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Sản phẩm *
@@ -695,6 +704,19 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                     step="0.01"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Thành tiền
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100"
+                    value={newDetail.totalPrice}
+                    readOnly
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
                 <div className="flex items-end">
                   <button
                     type="button"
@@ -720,6 +742,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                           <span className="text-gray-500 ml-2">- Vị trí: {detail.cellName}</span>
                           <span className="text-gray-500 ml-2">- SL: {detail.quantity}</span>
                           <span className="text-gray-500 ml-2">- Giá: {detail.unitPrice.toLocaleString()}đ</span>
+                          <span className="text-gray-500 ml-2">- TT: {detail.totalPrice.toLocaleString()}đ</span>
                         </div>
                         <button
                           type="button"

@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import MaintenanceWarningOverlay from './MaintenanceWarningOverlay';
+import { apiService } from '../../services/ApiService';
+
 type WarehouseGridProps = {
   cells: any[];
   onCellClick: (cell: any) => void;
@@ -7,6 +10,107 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
   cells,
   onCellClick
 }) => {
+  // State for maintenance data
+  const [maintenanceData, setMaintenanceData] = useState<{[cellId: number]: any}>({});
+  const [loadingMaintenance, setLoadingMaintenance] = useState(false);
+
+  // Load maintenance data for all cells with debounce
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
+    const loadMaintenanceData = async () => {
+      if (loadingMaintenance || cells.length === 0) return;
+      
+      setLoadingMaintenance(true);
+      try {
+        // Get all cell IDs
+        const cellIds = cells.map(cell => cell.id).join(',');
+        
+        // Call bulk API to get maintenance data for all cells at once
+        const response = await apiService.get(`/maintenance/cells/bulk?cellIds=${cellIds}`) as any;
+        
+        if (response.success && response.data) {
+          // Convert the response data to our maintenance map format
+          const maintenanceMap: {[cellId: number]: any} = {};
+          Object.keys(response.data).forEach(cellIdStr => {
+            const cellId = parseInt(cellIdStr);
+            const maintenance = response.data[cellId];
+            if (maintenance) {
+              maintenanceMap[cellId] = maintenance;
+            }
+          });
+          
+          setMaintenanceData(maintenanceMap);
+        }
+      } catch (error) {
+        console.error('Error loading maintenance data:', error);
+        // Fallback to individual cell requests if bulk API fails
+        try {
+          const maintenanceMap: {[cellId: number]: any} = {};
+          
+          for (let i = 0; i < cells.length; i++) {
+            const cell = cells[i];
+            try {
+              // Add small delay between requests to avoid rate limiting
+              if (i > 0) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+              }
+              
+              const response = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+              if (response.success && response.data.length > 0) {
+                // Find active maintenance (in_progress or pending)
+                const activeMaintenance = response.data.find((req: any) => 
+                  req.status === 'in_progress' || req.status === 'pending'
+                );
+                if (activeMaintenance) {
+                  maintenanceMap[cell.id] = activeMaintenance;
+                }
+              }
+            } catch (error) {
+              // Ignore errors for individual cells
+              console.log(`No maintenance data for cell ${cell.id}`);
+            }
+          }
+          
+          setMaintenanceData(maintenanceMap);
+        } catch (fallbackError) {
+          console.error('Fallback maintenance loading also failed:', fallbackError);
+        }
+      } finally {
+        setLoadingMaintenance(false);
+      }
+    };
+
+    // Debounce the API calls
+    timeoutId = setTimeout(() => {
+      loadMaintenanceData();
+    }, 500);
+
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [cells.length]); // Only depend on cells.length, not the entire cells array
+
+  // Listen for maintenance updates from other components
+  useEffect(() => {
+    const handleMaintenanceUpdate = (event: CustomEvent) => {
+      const { cellId, maintenanceData: updatedMaintenance } = event.detail;
+      if (cellId && updatedMaintenance) {
+        setMaintenanceData(prev => ({
+          ...prev,
+          [cellId]: updatedMaintenance
+        }));
+      }
+    };
+
+    // Listen for custom events
+    window.addEventListener('maintenanceUpdated', handleMaintenanceUpdate as EventListener);
+    
+    return () => {
+      window.removeEventListener('maintenanceUpdated', handleMaintenanceUpdate as EventListener);
+    };
+  }, []);
+
   // Get color based on capacity
   const getCellColor = (capacity: number) => {
     if (capacity === 0) return 'bg-gray-100';
@@ -92,33 +196,48 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
             </div>;
           }
           
+          const activeMaintenance = maintenanceData[cell.id];
+          
           return <div key={cell.id} onClick={() => onCellClick(cell)} className={`${getCellColor(cell.capacity)} ${getCellBorderColor(cell.capacity)} rounded-lg border-2 p-3 cursor-pointer hover:shadow-md transition-shadow relative overflow-hidden min-h-[100px]`}>
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-gray-700 text-sm">{cell.code}</span>
-                {cell.capacity > 90 && <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded">
-                    !
-                  </span>}
-              </div>
-              {cell.capacity > 0 ? <div className="mt-2">
-                  <div className="text-xs font-medium truncate">{cell.product}</div>
-                  <div className="mt-2">
-                    <div className="flex items-center space-x-1">
-                      <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div className={`h-full ${cell.capacity > 90 ? 'bg-red-500' : cell.capacity > 70 ? 'bg-orange-500' : cell.capacity > 40 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{
-                    width: `${cell.capacity}%`
-                  }}></div>
+              {/* Maintenance Warning Overlay */}
+              <MaintenanceWarningOverlay
+                isVisible={!!activeMaintenance}
+                maintenanceTitle={activeMaintenance?.title}
+                progress={activeMaintenance?.progress || 0}
+                onClick={() => onCellClick(cell)}
+              />
+              
+              {/* Cell Content - Only show when not under maintenance */}
+              {!activeMaintenance && (
+                <>
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-gray-700 text-sm">{cell.code}</span>
+                    {cell.capacity > 90 && <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded">
+                        !
+                      </span>}
+                  </div>
+                  {cell.capacity > 0 ? <div className="mt-2">
+                      <div className="text-xs font-medium truncate">{cell.product}</div>
+                      <div className="mt-2">
+                        <div className="flex items-center space-x-1">
+                          <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div className={`h-full ${cell.capacity > 90 ? 'bg-red-500' : cell.capacity > 70 ? 'bg-orange-500' : cell.capacity > 40 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{
+                        width: `${cell.capacity}%`
+                      }}></div>
+                          </div>
+                          <span className={`text-xs font-medium ${getCellTextColor(cell.capacity)}`}>
+                            {cell.capacity}%
+                          </span>
+                        </div>
                       </div>
-                      <span className={`text-xs font-medium ${getCellTextColor(cell.capacity)}`}>
-                        {cell.capacity}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-2 text-xs text-gray-500 truncate">
-                    {cell.currentAmount}/{cell.maxCapacity}
-                  </div>
-                </div> : <div className="mt-2 flex flex-col items-center justify-center h-16">
-                  <span className="text-xs text-gray-400">Vị trí trống</span>
-                </div>}
+                      <div className="mt-2 text-xs text-gray-500 truncate">
+                        {cell.currentAmount}/{cell.maxCapacity}
+                      </div>
+                    </div> : <div className="mt-2 flex flex-col items-center justify-center h-16">
+                      <span className="text-xs text-gray-400">Vị trí trống</span>
+                    </div>}
+                </>
+              )}
             </div>;
         })
       )}

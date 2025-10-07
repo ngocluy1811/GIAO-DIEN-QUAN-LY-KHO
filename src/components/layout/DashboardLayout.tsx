@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboardIcon, PackageIcon, UsersIcon, ClipboardListIcon, BoxIcon, BellIcon, SettingsIcon, LogOutIcon, MenuIcon, XIcon, ShieldIcon, ActivityIcon, EyeIcon, EyeOffIcon, LockIcon, User, MailIcon, KeyIcon, CheckCircleIcon, AlertCircleIcon, ChevronRightIcon, CalendarIcon, PhoneIcon, FileTextIcon, BellRingIcon, ClockIcon, TagIcon, TruckIcon } from 'lucide-react';
+import { LayoutDashboardIcon, PackageIcon, UsersIcon, ClipboardListIcon, BoxIcon, BellIcon, SettingsIcon, LogOutIcon, MenuIcon, XIcon, ShieldIcon, ActivityIcon, EyeIcon, EyeOffIcon, LockIcon, User, MailIcon, KeyIcon, CheckCircleIcon, AlertCircleIcon, CalendarIcon, FileTextIcon, BellRingIcon, ClockIcon, TagIcon, TruckIcon } from 'lucide-react';
 import { useUser } from '../../context/UserContext';
 import { toast } from 'sonner';
 import UserProfileModal from '../modals/UserProfileModal';
@@ -8,8 +8,9 @@ import NotificationManagementModal from '../modals/NotificationManagementModal';
 import UserMessagesModal from '../modals/UserMessagesModal';
 import UserCalendarModal from '../modals/UserCalendarModal';
 import UserSettingsModal from '../modals/UserSettingsModal';
-import ChangePasswordModal from '../modals/ChangePasswordModal';
-import Header from './Header';
+import ChangePasswordModal from '../auth/ChangePasswordModal';
+import ProfileModal from '../auth/ProfileModal';
+// import Header from './Header'; // Not used
 import { useTheme } from '../../context/ThemeContext';
 import { usePermission } from '../../context/PermissionContext';
 import RouteGuard from '../permissions/RouteGuard';
@@ -29,6 +30,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const [showUserCalendarModal, setShowUserCalendarModal] = useState(false);
   const [showUserSettingsModal, setShowUserSettingsModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notificationDropdownOpen, setNotificationDropdownOpen] = useState(false);
   const [activityLogs, setActivityLogs] = useState<{
@@ -49,6 +51,116 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   } = usePermission();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Define menu items first
+  const menuItems = [{
+    name: 'Tổng quan',
+    icon: <LayoutDashboardIcon className="h-5 w-5" />,
+    path: '/dashboard',
+    permission: 'view_dashboard'
+  }, {
+    name: 'Quản lý kho',
+    icon: <PackageIcon className="h-5 w-5" />,
+    path: '/warehouse',
+    permission: 'view_warehouse'
+  }, {
+    name: 'Quản lý sản xuất',
+    icon: <BoxIcon className="h-5 w-5" />,
+    path: '/production',
+    permission: 'view_production'
+  }, {
+    name: 'Quản lý nhân viên',
+    icon: <UsersIcon className="h-5 w-5" />,
+    path: '/employees',
+    permission: 'view_employees'
+  }, {
+    name: 'Báo cáo',
+    icon: <ClipboardListIcon className="h-5 w-5" />,
+    path: '/reports',
+    permission: 'view_reports'
+  }, {
+    name: 'Sản phẩm',
+    icon: <BoxIcon className="h-5 w-5" />,
+    path: '/products',
+    permission: 'view_products'
+  }, {
+    name: 'Danh mục',
+    icon: <TagIcon className="h-5 w-5" />,
+    path: '/categories',
+    permission: 'view_products'
+  }, {
+    name: 'Nhà cung cấp',
+    icon: <TruckIcon className="h-5 w-5" />,
+    path: '/suppliers',
+    permission: 'view_products'
+  }, {
+    name: 'Lô hàng',
+    icon: <BoxIcon className="h-5 w-5" />,
+    path: '/product-batches',
+    permission: 'view_products'
+  }, {
+    name: 'Nhập/Xuất hàng',
+    icon: <PackageIcon className="h-5 w-5" />,
+    path: '/import-export',
+    permission: 'view_products'
+  }, {
+    name: 'Kiểm kê',
+    icon: <ActivityIcon className="h-5 w-5" />,
+    path: '/inventory',
+    permission: 'inventory_check'
+  }, {
+    name: 'Đơn xin phép',
+    icon: <FileTextIcon className="h-5 w-5" />,
+    path: '/leave-requests',
+    permission: 'view_leave_requests'
+  }, {
+    name: 'Quản lý thông báo',
+    icon: <BellRingIcon className="h-5 w-5" />,
+    path: '/notifications',
+    permission: 'view_notifications'
+  }, {
+    name: 'Chấm công',
+    icon: <ClockIcon className="h-5 w-5" />,
+    path: '/attendance',
+    permission: 'view_attendance'
+  }, {
+    name: 'Cảnh báo',
+    icon: <BellIcon className="h-5 w-5" />,
+    path: '/alerts',
+    permission: 'view_alerts'
+  }, {
+    name: 'Cài đặt',
+    icon: <SettingsIcon className="h-5 w-5" />,
+    path: '/settings',
+    permission: 'manage_settings'
+  }];
+
+  // Auto-redirect to first available page if user doesn't have dashboard permission
+  useEffect(() => {
+    // Add a small delay to ensure permissions are loaded
+    const timer = setTimeout(() => {
+      // Only check if we're on dashboard page and user doesn't have permission
+      if (location.pathname === '/dashboard' && !hasPermission('view_dashboard')) {
+        console.log('🚀 User does not have dashboard permission, redirecting...');
+        // Find first menu item that user has permission to access
+        const firstAvailableItem = menuItems.find(item => {
+          const hasAccess = hasPermission(item.permission);
+          console.log(`Checking ${item.name} (${item.permission}): ${hasAccess}`);
+          return hasAccess;
+        });
+        
+        if (firstAvailableItem) {
+          console.log(`✅ Redirecting to: ${firstAvailableItem.path}`);
+          navigate(firstAvailableItem.path);
+        } else {
+          console.log('❌ No available pages found for user');
+        }
+      }
+    }, 100); // 100ms delay
+
+    return () => clearTimeout(timer);
+  }, [location.pathname, hasPermission, navigate, menuItems]);
+
   // Sample notification data
   const notifications = [{
     id: 1,
@@ -139,7 +251,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   };
   const openFullUserProfile = () => {
     setUserDropdownOpen(false);
-    setShowUserProfileModal(true);
+    setShowProfileModal(true);
   };
   const openFullNotifications = () => {
     setNotificationDropdownOpen(false);
@@ -161,90 +273,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     setUserDropdownOpen(false);
     setShowChangePasswordModal(true);
   };
-  const menuItems = [{
-    name: 'Tổng quan',
-    icon: <LayoutDashboardIcon className="h-5 w-5" />,
-    path: '/dashboard',
-    permission: 'view_dashboard'
-  }, {
-    name: 'Quản lý kho',
-    icon: <PackageIcon className="h-5 w-5" />,
-    path: '/warehouse',
-    permission: 'view_warehouse'
-  }, {
-    name: 'Quản lý sản xuất',
-    icon: <BoxIcon className="h-5 w-5" />,
-    path: '/production',
-    permission: 'view_production'
-  }, {
-    name: 'Quản lý nhân viên',
-    icon: <UsersIcon className="h-5 w-5" />,
-    path: '/employees',
-    permission: 'view_employees'
-  }, {
-    name: 'Báo cáo',
-    icon: <ClipboardListIcon className="h-5 w-5" />,
-    path: '/reports',
-    permission: 'view_reports'
-  }, {
-    name: 'Sản phẩm',
-    icon: <BoxIcon className="h-5 w-5" />,
-    path: '/products',
-    permission: 'view_products'
-  }, {
-    name: 'Danh mục',
-    icon: <TagIcon className="h-5 w-5" />,
-    path: '/categories',
-    permission: 'view_products'
-  }, {
-    name: 'Nhà cung cấp',
-    icon: <TruckIcon className="h-5 w-5" />,
-    path: '/suppliers',
-    permission: 'view_products'
-  }, {
-    name: 'Lô hàng',
-    icon: <BoxIcon className="h-5 w-5" />,
-    path: '/product-batches',
-    permission: 'view_products'
-  }, {
-    name: 'Nhập/Xuất hàng',
-    icon: <PackageIcon className="h-5 w-5" />,
-    path: '/import-export',
-    permission: 'view_products'
-  }, {
-    name: 'Kiểm kê',
-    icon: <ActivityIcon className="h-5 w-5" />,
-    path: '/inventory',
-    permission: 'inventory_check'
-  }, {
-    name: 'Đơn xin phép',
-    icon: <FileTextIcon className="h-5 w-5" />,
-    path: '/leave-requests',
-    permission: 'view_leave_requests'
-  }, {
-    name: 'Quản lý thông báo',
-    icon: <BellRingIcon className="h-5 w-5" />,
-    path: '/notifications',
-    permission: 'view_notifications'
-  }, {
-    name: 'Chấm công',
-    icon: <ClockIcon className="h-5 w-5" />,
-    path: '/attendance',
-    permission: 'view_attendance'
-  }, {
-    name: 'Cảnh báo',
-    icon: <BellIcon className="h-5 w-5" />,
-    path: '/alerts',
-    permission: 'view_alerts'
-  }, {
-    name: 'Cài đặt',
-    icon: <SettingsIcon className="h-5 w-5" />,
-    path: '/settings',
-    permission: 'manage_settings'
-  }];
-  // Company logo URL
-  const companyLogoUrl = "/image.png";
-  const companyName = 'CÔNG TY CỔ PHẦN HẢI DƯƠNG DẦU TIẾNG';
+  // Company logo URL (not used currently)
+  // const companyLogoUrl = "/image.png";
+  // const companyName = 'CÔNG TY CỔ PHẦN HẢI DƯƠNG DẦU TIẾNG';
   return <RouteGuard>
       <div className={`flex h-screen ${compactMode ? 'compact-mode' : ''}`}>
         {/* Sidebar cho desktop */}
@@ -506,6 +537,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           {/* User Profile Modal (full screen) */}
           {showUserProfileModal && <UserProfileModal onClose={() => setShowUserProfileModal(false)} />}
 
+          {/* Profile Modal */}
+          {showProfileModal && <ProfileModal isOpen={showProfileModal} onClose={() => setShowProfileModal(false)} />}
+
           {/* Notification Modal (full screen) */}
           {showNotificationModal && <NotificationManagementModal onClose={() => setShowNotificationModal(false)} />}
 
@@ -519,11 +553,26 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           {showUserSettingsModal && <UserSettingsModal onClose={() => setShowUserSettingsModal(false)} />}
 
           {/* Change Password Modal */}
-          {showChangePasswordModal && <ChangePasswordModal onClose={() => setShowChangePasswordModal(false)} />}
+          {showChangePasswordModal && <ChangePasswordModal isOpen={showChangePasswordModal} onClose={() => setShowChangePasswordModal(false)} />}
 
           {/* Main content area */}
           <main className="flex-1 overflow-y-auto bg-gray-100 p-4 sm:p-6 lg:p-8">
-            {children}
+            {location.pathname === '/dashboard' && !hasPermission('view_dashboard') ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center">
+                  <div className="bg-white p-8 rounded-lg shadow-lg">
+                    <div className="bg-indigo-100 p-4 rounded-full w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                      <LayoutDashboardIcon className="h-8 w-8 text-indigo-600" />
+                    </div>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-2">Không có quyền truy cập</h2>
+                    <p className="text-gray-600 mb-4">Bạn không có quyền xem trang tổng quan này.</p>
+                    <p className="text-sm text-gray-500">Đang chuyển hướng đến trang phù hợp...</p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>

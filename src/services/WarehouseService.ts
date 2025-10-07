@@ -104,11 +104,14 @@ export interface WarehouseActivity {
 
 export interface ImportGoodsRequest {
   amount: number;
+  productId?: number;
   productName: string;
   batchNumber?: string;
   productionDate?: string;
   expiryDate?: string;
   supplier?: string;
+  unitPrice?: number;
+  productBatchId?: number;
   userName?: string;
   notes?: string;
 }

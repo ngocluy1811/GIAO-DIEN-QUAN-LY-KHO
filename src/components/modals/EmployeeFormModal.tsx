@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { XIcon, UserIcon, CalendarIcon, MailIcon, PhoneIcon, MapPinIcon, BriefcaseIcon, BadgeIcon } from 'lucide-react';
+import { apiService } from '../../services/ApiService';
+import { toast } from 'sonner';
 interface EmployeeFormModalProps {
   onClose: () => void;
   onSave: (employee: any) => void;
@@ -12,23 +14,20 @@ const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 }) => {
   // Initial form state - either from provided employee or default values
   const [formData, setFormData] = useState({
-    id: employee?.id || `NV${Math.floor(1000 + Math.random() * 9000)}`,
-    name: employee?.name || '',
-    department: employee?.department || 'Kho',
-    position: employee?.position || '',
+    username: employee?.username || '',
+    fullName: employee?.name || employee?.fullName || '',
     email: employee?.email || '',
+    password: '',
     phone: employee?.phone || '',
     address: employee?.address || '',
-    joinDate: employee?.joinDate || new Date().toLocaleDateString('vi-VN'),
-    leaveBalance: employee?.leaveBalance || 12,
-    gender: employee?.gender || 'male',
-    dateOfBirth: employee?.dateOfBirth || '',
-    idNumber: employee?.idNumber || '',
-    taxCode: employee?.taxCode || '',
-    bankAccount: employee?.bankAccount || '',
-    bankName: employee?.bankName || '',
-    emergencyContact: employee?.emergencyContact || '',
-    emergencyPhone: employee?.emergencyPhone || ''
+    role: employee?.position || 'Employee',
+    departmentId: 1,
+    companyId: 1,
+    level: 1,
+    mustChangePassword: false,
+    twoFactorEnabled: false,
+    passwordExpiresAt: '',
+    isActive: employee?.status === 'active' || true
   });
   // Handle form input changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -42,9 +41,45 @@ const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
     });
   };
   // Handle form submission
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    
+    try {
+      // Prepare API data
+      const apiData = {
+        username: formData.name.toLowerCase().replace(/\s+/g, ''),
+        fullName: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+        position: formData.position,
+        role: formData.position, // Map position to role
+        isActive: true
+      };
+
+      if (employee) {
+        // Update existing employee
+        const response = await apiService.put(`/employee/${employee.id}`, apiData);
+        if (response.success) {
+          toast.success('Cập nhật thông tin nhân viên thành công!');
+          onSave(formData);
+        } else {
+          toast.error('Lỗi khi cập nhật thông tin nhân viên');
+        }
+      } else {
+        // Create new employee
+        const response = await apiService.post('/employee', apiData);
+        if (response.success) {
+          toast.success('Thêm nhân viên mới thành công!');
+          onSave(formData);
+        } else {
+          toast.error('Lỗi khi thêm nhân viên mới');
+        }
+      }
+    } catch (error) {
+      console.error('Error saving employee:', error);
+      toast.error('Có lỗi xảy ra khi lưu thông tin nhân viên');
+    }
   };
   return <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto p-4">
       <div className="bg-white rounded-lg shadow-lg w-full max-w-5xl max-h-[90vh] overflow-y-auto">

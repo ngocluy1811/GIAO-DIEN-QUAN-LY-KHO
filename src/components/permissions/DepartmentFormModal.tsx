@@ -143,13 +143,16 @@ const DepartmentFormModal: React.FC<DepartmentFormModalProps> = ({
     setIsSubmitting(true);
     
     try {
-      const departmentData = {
+      const departmentData: Department = {
+        id: departmentId || 0, // Use existing ID or 0 for new department
         name: formData.name.trim(),
         code: formData.code.trim(),
         description: formData.description || '',
         companyId: Number(formData.companyId),
         status: formData.status,
-        isActive: formData.isActive
+        isActive: formData.isActive,
+        createdAt: new Date().toISOString(),
+        userCount: 0 // Default user count
       };
       
       onSubmit(departmentData);

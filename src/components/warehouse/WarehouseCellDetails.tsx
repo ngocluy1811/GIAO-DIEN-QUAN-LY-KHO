@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { XIcon, CheckIcon, EditIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, ChevronDownIcon, ChevronUpIcon, ClockIcon, UserIcon, TrashIcon, SaveIcon, RefreshCwIcon } from 'lucide-react';
+import { XIcon, CheckIcon, EditIcon, UploadIcon, DownloadIcon, WrenchIcon, ClipboardListIcon, ChevronDownIcon, ChevronUpIcon, ClockIcon, UserIcon, TrashIcon, SaveIcon, RefreshCwIcon, AlertCircleIcon } from 'lucide-react';
 import { usePermission } from '../../context/PermissionContext';
 import { useNotification } from '../modals/NotificationSystem';
 import CreateBatchForm from './CreateBatchForm';
 import CreateImportOrderForm from './CreateImportOrderForm';
 import CreateExportOrderForm from './CreateExportOrderForm';
 import ConfirmModal from '../common/ConfirmModal';
-import { warehouseCellService, UpdateCellRequest, MaintenanceRequest, InventoryCheckRequest } from '../../services/WarehouseCellService';
+import { warehouseCellService, UpdateCellRequest } from '../../services/WarehouseCellService';
 import { apiService } from '../../services/ApiService';
+import { useUser } from '../../context/UserContext';
+import { toast } from 'sonner';
 type WarehouseCellDetailsProps = {
   cell: any;
   onClose: () => void;
@@ -26,6 +28,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   const {
     showNotification
   } = useNotification();
+  const { currentUser } = useUser();
   const [isEditing, setIsEditing] = useState(false);
   const [expandedSections, setExpandedSections] = useState({
     environment: true,
@@ -41,10 +44,10 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // State for all products in this cell
   const [cellProducts, setCellProducts] = useState<any[]>([]);
   
-  // Debug effect to track cellProducts changes
-  useEffect(() => {
-    console.log('🔄 cellProducts state changed:', cellProducts, 'Length:', cellProducts?.length);
-  }, [cellProducts]);
+  // Debug effect to track cellProducts changes - DISABLED
+  // useEffect(() => {
+  //   console.log('🔄 cellProducts state changed:', cellProducts, 'Length:', cellProducts?.length);
+  // }, [cellProducts]);
   // Update local state when cell prop changes
   useEffect(() => {
     setCellData({
@@ -56,7 +59,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   useEffect(() => {
     const loadCellProducts = async () => {
       try {
-        console.log('🔄 Loading cell products on mount for cell:', cell.id);
+        // console.log('🔄 Loading cell products on mount for cell:', cell.id);
         const warehouseId = cell.warehouseId || cellData.warehouseId;
         if (!warehouseId) {
           console.warn('No warehouseId found for cell:', cell);
@@ -64,30 +67,30 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         }
         
         // Get all products in this cell from WarehouseCellProducts
-        console.log('🔍 Loading products for cell:', cell.id);
+        // console.log('🔍 Loading products for cell:', cell.id);
         try {
           const cellProductsResponse = await apiService.get(`/importorders/cell-products/${cell.id}`) as any[];
-          console.log('📦 Cell products response on mount:', cellProductsResponse);
-          console.log('📦 Cell products length on mount:', cellProductsResponse?.length);
+          // console.log('📦 Cell products response on mount:', cellProductsResponse);
+          // console.log('📦 Cell products length on mount:', cellProductsResponse?.length);
           
           if (cellProductsResponse && cellProductsResponse.length > 0) {
-            console.log('✅ Using data from WarehouseCellProducts on mount');
-            console.log('🔄 Setting cellProducts to:', cellProductsResponse);
+            // console.log('✅ Using data from WarehouseCellProducts on mount');
+            // console.log('🔄 Setting cellProducts to:', cellProductsResponse);
             setCellProducts(cellProductsResponse);
           } else {
-            console.log('⚠️ No data in WarehouseCellProducts on mount, using fallback...');
+            // console.log('⚠️ No data in WarehouseCellProducts on mount, using fallback...');
             // Fallback: get from ImportOrderDetails
             const importOrdersResponse = await apiService.get(`/importorders?warehouseId=${warehouseId}`) as any;
-            console.log('📋 All import orders on mount:', importOrdersResponse);
+            // console.log('📋 All import orders on mount:', importOrdersResponse);
             
             // Check if response is an array or has data property
             const orders = Array.isArray(importOrdersResponse) ? importOrdersResponse : (importOrdersResponse?.data || []);
-            console.log('📋 Orders array on mount:', orders);
+            // console.log('📋 Orders array on mount:', orders);
             
             const cellProductsFromDetails = orders
               .filter((order: any) => order.orderType === 'Import')
               .flatMap((order: any) => {
-                console.log('📦 Processing order on mount:', order.orderNumber, 'with details:', order.importOrderDetails);
+                // console.log('📦 Processing order on mount:', order.orderNumber, 'with details:', order.importOrderDetails);
                 return order.importOrderDetails?.filter((detail: any) => detail.warehouseCellId === cell.id) || [];
               })
               .map((detail: any) => ({
@@ -95,7 +98,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 productName: detail.productName,
                 quantity: detail.quantity,
                 unit: detail.unit || 'kg',
-                unitPrice: detail.unitPrice,
                 totalPrice: detail.totalPrice,
                 batchNumber: detail.batchNumber,
                 productionDate: detail.productionDate,
@@ -105,7 +107,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 orderDate: detail.orderDate
               }));
             
-            console.log('📦 Cell products from ImportOrderDetails on mount:', cellProductsFromDetails);
+            // console.log('📦 Cell products from ImportOrderDetails on mount:', cellProductsFromDetails);
             setCellProducts(cellProductsFromDetails);
           }
         } catch (error) {
@@ -135,50 +137,50 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       const updatedCell = cellsResponse.find((c: any) => c.id === cell.id);
       
       // Get all products in this cell from WarehouseCellProducts
-      console.log('🔍 Loading products for cell:', cell.id);
+      // console.log('🔍 Loading products for cell:', cell.id);
       let loadedCellProducts: any[] = [];
       
       try {
         const cellProductsResponse = await apiService.get(`/importorders/cell-products/${cell.id}`) as any[];
-        console.log('📦 Cell products response:', cellProductsResponse);
-        console.log('📦 Cell products length:', cellProductsResponse?.length);
+        // console.log('📦 Cell products response:', cellProductsResponse);
+        // console.log('📦 Cell products length:', cellProductsResponse?.length);
         
         if (cellProductsResponse && cellProductsResponse.length > 0) {
-          console.log('✅ Using data from WarehouseCellProducts');
-          console.log('🔄 Setting cellProducts to:', cellProductsResponse);
+          // console.log('✅ Using data from WarehouseCellProducts');
+          // console.log('🔄 Setting cellProducts to:', cellProductsResponse);
           
           // Debug first product details
-          if (cellProductsResponse[0]) {
-            console.log('🔍 First product details:', {
-              id: cellProductsResponse[0].id,
-              productId: cellProductsResponse[0].productId,
-              productName: cellProductsResponse[0].productName,
-              quantity: cellProductsResponse[0].quantity,
-              batchNumber: cellProductsResponse[0].batchNumber,
-              productionDate: cellProductsResponse[0].productionDate,
-              expiryDate: cellProductsResponse[0].expiryDate,
-              supplier: cellProductsResponse[0].supplier,
-              orderNumber: cellProductsResponse[0].orderNumber,
-              orderDate: cellProductsResponse[0].orderDate
-            });
-          }
+          // if (cellProductsResponse[0]) {
+          //   console.log('🔍 First product details:', {
+          //     id: cellProductsResponse[0].id,
+          //     productId: cellProductsResponse[0].productId,
+          //     productName: cellProductsResponse[0].productName,
+          //     quantity: cellProductsResponse[0].quantity,
+          //     batchNumber: cellProductsResponse[0].batchNumber,
+          //     productionDate: cellProductsResponse[0].productionDate,
+          //     expiryDate: cellProductsResponse[0].expiryDate,
+          //     supplier: cellProductsResponse[0].supplier,
+          //     orderNumber: cellProductsResponse[0].orderNumber,
+          //     orderDate: cellProductsResponse[0].orderDate
+          //   });
+          // }
           
           loadedCellProducts = cellProductsResponse;
           setCellProducts(cellProductsResponse);
         } else {
-          console.log('⚠️ No data in WarehouseCellProducts, using fallback...');
+          // console.log('⚠️ No data in WarehouseCellProducts, using fallback...');
           // Fallback: get from ImportOrderDetails
           const importOrdersResponse = await apiService.get(`/importorders?warehouseId=${warehouseId}`) as any;
-          console.log('📋 All import orders:', importOrdersResponse);
+          // console.log('📋 All import orders:', importOrdersResponse);
           
           // Check if response is an array or has data property
           const orders = Array.isArray(importOrdersResponse) ? importOrdersResponse : (importOrdersResponse?.data || []);
-          console.log('📋 Orders array:', orders);
+          // console.log('📋 Orders array:', orders);
           
           const cellProductsFromDetails = orders
             .filter((order: any) => order.orderType === 'Import')
             .flatMap((order: any) => {
-              console.log('📦 Processing order:', order.orderNumber, 'with details:', order.importOrderDetails);
+              // console.log('📦 Processing order:', order.orderNumber, 'with details:', order.importOrderDetails);
               return order.importOrderDetails?.filter((detail: any) => detail.warehouseCellId === cell.id) || [];
             })
             .map((detail: any) => ({
@@ -186,7 +188,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               productName: detail.productName,
               quantity: detail.quantity,
               unit: detail.unit || 'kg',
-              unitPrice: detail.unitPrice,
               totalPrice: detail.totalPrice,
               batchNumber: detail.batchNumber,
               productionDate: detail.productionDate,
@@ -196,7 +197,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               orderDate: detail.orderDate
             }));
           
-          console.log('📦 Cell products from ImportOrderDetails:', cellProductsFromDetails);
+          // console.log('📦 Cell products from ImportOrderDetails:', cellProductsFromDetails);
           loadedCellProducts = cellProductsFromDetails;
           setCellProducts(cellProductsFromDetails);
         }
@@ -360,25 +361,18 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Import form data
   const [importData, setImportData] = useState({
     product: cellData.product || '',
+    productId: 0,
     amount: 0,
     lotNumber: '',
     productionDate: '',
     expiryDate: '',
-    supplier: ''
+    supplier: '',
+    unitPrice: 0,
+    productBatchId: 0
   });
   
   // Available products and batches for import
-  const [availableProducts] = useState([
-    'NPK HaiDuong 20-10-24+50B (Chuyên Cà Phê)',
-    'NPK HaiDuong 15-15-15',
-    'Phân hữu cơ khoáng HD 304',
-    'Hữu cơ HD BIOMIX',
-    'HD Strong',
-    'HD Active',
-    'HD 302',
-    'HD GREEN',
-    'HD GOLD'
-  ]);
+  const [availableProducts, setAvailableProducts] = useState<Array<{id: number, name: string}>>([]);
   
   const [availableBatches, setAvailableBatches] = useState<any[]>([]);
   const [isLoadingBatches, setIsLoadingBatches] = useState(false);
@@ -392,17 +386,100 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   });
   // Maintenance form data
   const [maintenanceData, setMaintenanceData] = useState({
-    type: 'cleaning',
+    title: '',
     description: '',
+    maintenanceType: 'regular',
+    priority: 'medium',
+    assignedTo: '',
     scheduledDate: new Date().toISOString().split('T')[0],
-    assignedStaff: ''
+    estimatedDuration: '',
+    notes: ''
   });
   // Inventory form data
   const [inventoryData, setInventoryData] = useState({
-    actualAmount: cellData.currentAmount || 0,
-    discrepancy: 0,
+    checkNumber: '',
+    description: '',
+    checkDate: new Date().toISOString().split('T')[0],
+    notes: '',
+    items: []
+  });
+
+  // Auto-generate check number
+  const generateCheckNumber = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const time = now.getTime().toString().slice(-4);
+    return `KK${year}${month}${day}${time}`;
+  };
+
+  // Initialize form with auto-generated check number
+  useEffect(() => {
+    if (showInventoryForm && !inventoryData.checkNumber) {
+      setInventoryData(prev => ({
+        ...prev,
+        checkNumber: generateCheckNumber()
+      }));
+    }
+  }, [showInventoryForm]);
+
+  // Employees for dropdowns
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+
+  // Maintenance management
+  const [maintenanceRequests, setMaintenanceRequests] = useState<any[]>([]);
+  const [activeMaintenance, setActiveMaintenance] = useState<any>(null);
+  const [showMaintenanceHistory, setShowMaintenanceHistory] = useState(false);
+  const [showProgressModal, setShowProgressModal] = useState(false);
+  const [progressData, setProgressData] = useState({
+    progress: 0,
     notes: ''
   });
+
+  // Load employees on mount
+  useEffect(() => {
+    const loadEmployees = async () => {
+      try {
+        setLoadingEmployees(true);
+        const response = await apiService.get('/maintenance/employees') as any;
+        if (response.success) {
+          setEmployees(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading employees:', error);
+        toast.error('❌ Lỗi khi tải danh sách nhân viên', {
+          description: 'Vui lòng thử lại sau',
+          duration: 4000,
+        });
+      } finally {
+        setLoadingEmployees(false);
+      }
+    };
+    loadEmployees();
+  }, []);
+
+  // Load maintenance requests for this cell
+  useEffect(() => {
+    const loadMaintenanceRequests = async () => {
+      try {
+        const response = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+        if (response.success) {
+          setMaintenanceRequests(response.data);
+          // Find active maintenance (in_progress or pending)
+          const active = response.data.find((req: any) => 
+            req.status === 'in_progress' || req.status === 'pending'
+          );
+          setActiveMaintenance(active);
+        }
+      } catch (error) {
+        console.error('Error loading maintenance requests:', error);
+      }
+    };
+    loadMaintenanceRequests();
+  }, [cell.id]);
+
   // Helper function to update cell data and notify parent component
   const updateCellData = (updatedData: any) => {
     const newCellData = {
@@ -521,12 +598,15 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       // Use the new warehouse service
       const { warehouseService } = await import('../../services/WarehouseService');
       const importRequest = {
+        productId: importData.productId,
         productName: importData.product,
         amount: importData.amount,
         batchNumber: importData.lotNumber,
         productionDate: importData.productionDate,
         expiryDate: importData.expiryDate,
         supplier: importData.supplier,
+        unitPrice: importData.unitPrice,
+        productBatchId: importData.productBatchId || undefined,
         userName: 'Current User', // TODO: Get from user context
         notes: `Nhập hàng vào vị trí ${cellData.code}`
       };
@@ -568,11 +648,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       // Reset import form
       setImportData({
         product: importData.product,
+        productId: 0,
         amount: 0,
         lotNumber: '',
         productionDate: '',
         expiryDate: '',
-        supplier: ''
+        supplier: '',
+        unitPrice: 0,
+        productBatchId: 0
       });
       
       // No automatic activity reload
@@ -713,102 +796,293 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Handle maintenance
   const handleMaintenance = async () => {
     try {
-      // Validate form
-      if (!maintenanceData.description || !maintenanceData.assignedStaff) {
-        showNotification({
-          message: 'Vui lòng nhập đầy đủ thông tin bảo trì!',
-          type: 'error',
-          duration: 3000
+      // Validate form data
+      if (!maintenanceData.title || !maintenanceData.description || !maintenanceData.assignedTo) {
+        toast.error('❌ Vui lòng nhập đầy đủ thông tin bảo trì!', {
+          description: 'Tiêu đề, mô tả và nhân viên phụ trách là bắt buộc',
+          duration: 4000,
         });
         return;
       }
 
-      const maintenanceRequest: MaintenanceRequest = {
-        type: maintenanceData.type,
+      const requestData = {
+        title: maintenanceData.title,
         description: maintenanceData.description,
+        location: `Vị trí ${cellData.code}`,
+        maintenanceType: maintenanceData.maintenanceType,
+        priority: maintenanceData.priority,
+        assignedTo: maintenanceData.assignedTo,
         scheduledDate: maintenanceData.scheduledDate,
-        assignedStaff: maintenanceData.assignedStaff,
-        notes: `Bảo trì vị trí ${cellData.code}`
+        estimatedDuration: maintenanceData.estimatedDuration,
+        notes: maintenanceData.notes,
+        warehouseId: cell.warehouseId,
+        warehouseCellId: cell.id,
+        createdBy: currentUser?.username || 'System'
       };
 
-      await warehouseCellService.recordMaintenance(cell.warehouseId, cell.id, maintenanceRequest);
+      const response = await apiService.post('/maintenance', requestData) as any;
       
-      setShowMaintenanceForm(false);
-      
-      // Show success message
-      showNotification({
-        message: `Đã lên lịch bảo trì cho vị trí ${cellData.code} vào ngày ${maintenanceData.scheduledDate}!`,
-        type: 'success',
-        duration: 3000
-      });
-      
-      // Reset maintenance form
-      setMaintenanceData({
-        type: 'cleaning',
-        description: '',
-        scheduledDate: new Date().toISOString().split('T')[0],
-        assignedStaff: ''
-      });
+      if (response.message) {
+        setShowMaintenanceForm(false);
+        toast.success('✅ Yêu cầu bảo trì đã được tạo thành công!', {
+          description: `Vị trí ${cellData.code} - ${maintenanceData.title}`,
+          duration: 4000,
+        });
+
+        // Reset maintenance form
+        setMaintenanceData({
+          title: '',
+          description: '',
+          maintenanceType: 'regular',
+          priority: 'medium',
+          assignedTo: '',
+          scheduledDate: new Date().toISOString().split('T')[0],
+          estimatedDuration: '',
+          notes: ''
+        });
+
+        // Reload maintenance requests to update active maintenance
+        const maintenanceResponse = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+        if (maintenanceResponse.success) {
+          setMaintenanceRequests(maintenanceResponse.data);
+          const active = maintenanceResponse.data.find((req: any) => 
+            req.status === 'in_progress' || req.status === 'pending'
+          );
+          setActiveMaintenance(active);
+          
+          // Dispatch custom event for realtime update across components
+          if (active) {
+            window.dispatchEvent(new CustomEvent('maintenanceUpdated', {
+              detail: { 
+                cellId: cell.id, 
+                maintenanceData: active 
+              }
+            }));
+          }
+        }
+
+        // Reload cell data to refresh activities
+        await refreshCellData();
+      }
+
     } catch (error) {
-      console.error('Error recording maintenance:', error);
-      showNotification({
-        message: 'Có lỗi xảy ra khi lên lịch bảo trì!',
-        type: 'error',
-        duration: 3000
+      console.error('Error creating maintenance request:', error);
+      toast.error('❌ Có lỗi xảy ra khi tạo yêu cầu bảo trì!', {
+        description: 'Vui lòng thử lại sau',
+        duration: 4000,
       });
     }
   };
+  // Handle maintenance progress update
+  const handleUpdateProgress = async () => {
+    if (!activeMaintenance) return;
+    
+    try {
+      const response = await apiService.put(`/maintenance/${activeMaintenance.id}/progress`, {
+        progress: progressData.progress,
+        notes: progressData.notes,
+        updatedBy: currentUser?.username || 'System'
+      }) as any;
+
+      if (response.success) {
+        toast.success('✅ Cập nhật tiến độ thành công!', {
+          description: `Tiến độ: ${progressData.progress}%`,
+          duration: 4000,
+        });
+        
+        // Update activeMaintenance state immediately for realtime UI
+        const updatedMaintenance = {
+          ...activeMaintenance,
+          progress: progressData.progress,
+          status: progressData.progress >= 100 ? 'completed' : 
+                  progressData.progress > 0 ? 'in_progress' : 'pending',
+          updatedAt: new Date().toISOString()
+        };
+        
+        setActiveMaintenance(updatedMaintenance);
+        
+        // Update maintenanceRequests array immediately
+        setMaintenanceRequests(prev => 
+          prev.map(req => 
+            req.id === activeMaintenance.id 
+              ? updatedMaintenance
+              : req
+          )
+        );
+        
+        // Dispatch custom event for realtime update across components
+        window.dispatchEvent(new CustomEvent('maintenanceUpdated', {
+          detail: { 
+            cellId: cell.id, 
+            maintenanceData: updatedMaintenance 
+          }
+        }));
+        
+        setShowProgressModal(false);
+        setProgressData({ progress: 0, notes: '' });
+        
+        // Reload maintenance requests to ensure data consistency
+        const maintenanceResponse = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+        if (maintenanceResponse.success) {
+          setMaintenanceRequests(maintenanceResponse.data);
+          const active = maintenanceResponse.data.find((req: any) => 
+            req.status === 'in_progress' || req.status === 'pending'
+          );
+          setActiveMaintenance(active);
+        }
+        
+        // Refresh cell data to update activities
+        await refreshCellData();
+      }
+    } catch (error) {
+      console.error('Error updating progress:', error);
+      toast.error('❌ Có lỗi xảy ra khi cập nhật tiến độ!', {
+        description: 'Vui lòng thử lại sau',
+        duration: 4000,
+      });
+    }
+  };
+
+  // Handle complete maintenance
+  const handleCompleteMaintenance = async () => {
+    if (!activeMaintenance) return;
+    
+    try {
+      const response = await apiService.put(`/maintenance/${activeMaintenance.id}/complete`, {
+        notes: progressData.notes,
+        completedBy: currentUser?.username || 'System'
+      }) as any;
+
+      if (response.success) {
+        toast.success('✅ Hoàn thành bảo trì thành công!', {
+          description: `Yêu cầu: ${activeMaintenance.title}`,
+          duration: 4000,
+        });
+        
+        // Update activeMaintenance state immediately for realtime UI
+        const completedMaintenance = {
+          ...activeMaintenance,
+          progress: 100,
+          status: 'completed',
+          completedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        setActiveMaintenance(completedMaintenance);
+        
+        // Update maintenanceRequests array immediately
+        setMaintenanceRequests(prev => 
+          prev.map(req => 
+            req.id === activeMaintenance.id 
+              ? completedMaintenance
+              : req
+          )
+        );
+        
+        // Dispatch custom event for realtime update across components
+        window.dispatchEvent(new CustomEvent('maintenanceUpdated', {
+          detail: { 
+            cellId: cell.id, 
+            maintenanceData: completedMaintenance 
+          }
+        }));
+        
+        setShowProgressModal(false);
+        setProgressData({ progress: 0, notes: '' });
+        
+        // Reload maintenance requests to ensure data consistency
+        const maintenanceResponse = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+        if (maintenanceResponse.success) {
+          setMaintenanceRequests(maintenanceResponse.data);
+          // No active maintenance after completion
+          setActiveMaintenance(null);
+        }
+        
+        // Refresh cell data to update activities
+        await refreshCellData();
+      }
+    } catch (error) {
+      console.error('Error completing maintenance:', error);
+      toast.error('❌ Có lỗi xảy ra khi hoàn thành bảo trì!', {
+        description: 'Vui lòng thử lại sau',
+        duration: 4000,
+      });
+    }
+  };
+
   // Handle inventory check
   const handleInventoryCheck = async () => {
     try {
-      // Calculate discrepancy
-      const systemAmount = parseInt(cellData.currentAmount) || 0;
-      const actualAmount = parseInt(inventoryData.actualAmount) || 0;
-      const discrepancy = actualAmount - systemAmount;
+      // Validate form data
+      if (!inventoryData.checkNumber || !inventoryData.description) {
+        toast.error('❌ Vui lòng nhập đầy đủ thông tin kiểm kê!', {
+          description: 'Số phiếu kiểm kê và mô tả là bắt buộc',
+          duration: 4000,
+        });
+        return;
+      }
 
-      const inventoryRequest: InventoryCheckRequest = {
-        actualAmount: actualAmount,
-        discrepancy: discrepancy,
-        notes: inventoryData.notes || `Kiểm kê vị trí ${cellData.code}`
+      // Check if there are products to check
+      if (!cellProducts || cellProducts.length === 0) {
+        toast.error('❌ Không có sản phẩm để kiểm kê!', {
+          description: 'Vị trí này hiện đang trống',
+          duration: 4000,
+        });
+        return;
+      }
+
+      // Generate check items for products in this cell
+      const checkItems = cellProducts.map(product => ({
+        productId: product.productId || product.id,
+        warehouseCellId: cell.id,
+        productCode: product.productCode || product.batchNumber || '',
+        productName: product.productName || '',
+        location: cellData.code,
+        systemQuantity: product.quantity || 0,
+        actualQuantity: product.quantity || 0, // For now, use system quantity as actual
+        notes: '',
+        createdBy: currentUser?.username || 'System'
+      }));
+
+      const requestData = {
+        checkNumber: inventoryData.checkNumber,
+        description: inventoryData.description,
+        checkDate: inventoryData.checkDate,
+        notes: inventoryData.notes,
+        warehouseId: cell.warehouseId,
+        items: checkItems,
+        createdBy: currentUser?.username || 'System'
       };
 
-      await warehouseCellService.performInventoryCheck(cell.warehouseId, cell.id, inventoryRequest);
+      const response = await apiService.post('/inventorycheck', requestData) as any;
       
-      // Update local state
-      updateCellData({
-        currentAmount: inventoryData.actualAmount,
-        capacity: Math.round(inventoryData.actualAmount / cellData.maxCapacity * 100)
-      });
-      
-      setShowInventoryForm(false);
-      
-      // Show success message
-      if (discrepancy === 0) {
-        showNotification({
-          message: `Kiểm kê thành công! Số lượng khớp với hệ thống.`,
-          type: 'success',
-          duration: 3000
+      if (response.success || response.message) {
+        setShowInventoryForm(false);
+        toast.success('✅ Phiếu kiểm kê đã được tạo thành công!', {
+          description: `Số phiếu: ${inventoryData.checkNumber} - Vị trí ${cellData.code}`,
+          duration: 4000,
         });
+      
+        // Reset inventory form
+        setInventoryData({
+          checkNumber: '',
+          description: '',
+          checkDate: new Date().toISOString().split('T')[0],
+          notes: '',
+          items: []
+        });
+
+        // Refresh cell data to update activities
+        await refreshCellData();
       } else {
-        showNotification({
-          message: `Kiểm kê thành công! Phát hiện chênh lệch ${Math.abs(discrepancy)} kg (${discrepancy > 0 ? 'thừa' : 'thiếu'}).`,
-          type: 'warning',
-          duration: 3000
-        });
+        throw new Error(response.message || 'Unknown error');
       }
-      
-      // Reset inventory form
-      setInventoryData({
-        actualAmount: actualAmount,
-        discrepancy: 0,
-        notes: ''
-      });
+
     } catch (error) {
-      console.error('Error performing inventory check:', error);
-      showNotification({
-        message: 'Có lỗi xảy ra khi kiểm kê!',
-        type: 'error',
-        duration: 3000
+      console.error('Error creating inventory check:', error);
+      toast.error('❌ Có lỗi xảy ra khi tạo phiếu kiểm kê!', {
+        description: 'Vui lòng thử lại sau',
+        duration: 4000,
       });
     }
   };
@@ -1194,11 +1468,11 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             unit: activity.Unit || activity.unit
           }));
           
-          console.log('🔄 Loading activities:', {
-            cellId: cell.id,
-            activitiesCount: mappedActivities.length,
-            activities: mappedActivities
-          });
+          // console.log('🔄 Loading activities:', {
+          //   cellId: cell.id,
+          //   activitiesCount: mappedActivities.length,
+          //   activities: mappedActivities
+          // });
           
           // Update activities directly in state
           setCellData((prevData: any) => ({
@@ -1214,7 +1488,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             }));
           }, 100);
         } else {
-          console.log('🔄 No activities found for cell:', cell.id);
+          // console.log('🔄 No activities found for cell:', cell.id);
           
           // Clear activities
           setCellData((prevData: any) => ({
@@ -1240,7 +1514,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         }
       ];
       
-      console.log('🔄 Using mock activities due to error:', error);
+      // console.log('🔄 Using mock activities due to error:', error);
       
       setCellData((prevData: any) => ({
         ...prevData,
@@ -1310,11 +1584,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       // Reset import form data
       setImportData({
         product: '',
+        productId: 0,
         amount: 0,
         lotNumber: '',
         productionDate: '',
         expiryDate: '',
-        supplier: ''
+        supplier: '',
+        unitPrice: 0,
+        productBatchId: 0
       });
       
       // Reset new staff form data
@@ -1397,60 +1674,19 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Load available products
   const loadAvailableProducts = useCallback(async () => {
     try {
-      const { warehouseService } = await import('../../services/WarehouseService');
-      await warehouseService.getProductNames();
-      // Products are now static, no need to set them
+      const { apiService } = await import('../../services/ApiService');
+      const response = await apiService.get('/productlist') as any;
+      if (response.success && response.data) {
+        const products = response.data.map((product: any) => ({
+          id: product.id,
+          name: product.productName
+        }));
+        setAvailableProducts(products);
+      }
     } catch (error) {
       console.error('Error loading products:', error);
-      // Fallback to hardcoded list if API fails
-      // Products are now static, no need to set them
-      console.log('Using static product list');
-      /*
-        'NPK HaiDương 20-10-24+50B (Chuyên Cà Phê)',
-        'NPK HaiDương 15-15-15',
-        'Phân hữu cơ khoáng HD 304',
-        'Hữu cơ HD BIOMIX',
-        'HD Strong',
-        'HD Active',
-        'HD 302',
-        'HD GREEN',
-        'HD GOLD',
-        'Nitrate Calcium - Boronica HaiDuong',
-        'NPK HaiDuong 16-6-20+TE (Sầu Riêng)',
-        'NPK HaiDuong 19-9-27',
-        'NPK HaiDuong 19-19-19',
-        'NPK HaiDuong 20-27-12',
-        'NPK HaiDuong 12-18-30',
-        'NPK HaiDuong 30-20-5',
-        'NPK HaiDuong 25-25-5',
-        'NPK HaiDuong 20-20-15+50B',
-        'HD GROW',
-        'NPK HaiDuong 7-7-7+TE',
-        'NPK HaiDuong 7-7-7+TE (SẦU RIÊNG)',
-        'NPK HaiDuong 16-6-20+TE',
-        'NPK HaiDuong 22-5-5-9S+50B',
-        'HD ORGANIC ( NHẬT BẢN )',
-        'NPK HaiDuong 22-6-6-9S+TE',
-        'HD NUTRI',
-        'HD BLU',
-        'HD ORGANIC',
-        'NPK HaiDuong 20-10-24+50B (Chuyên Thanh Long)',
-        'NPK HaiDuong 7-7-7+TE (CÀ PHÊ)',
-        'Hữu Cơ Vi Sinh HD 301',
-        'Hữu cơ khoáng HD 303',
-        'NPK HaiDuong 22-5-5-9S+50B (CAT)',
-        'NPK HaiDuong 22-20-15+TE',
-        'NPK HaiDuong 22-9-24+50B',
-        'NPK HaiDuong 7-7-7+TE (CAO SU)',
-        'NPK HaiDuong 20-4-28+50B',
-        'NPK HaiDuong 16-6-20+TE (CAT)',
-        'NPK HaiDuong 25-25+50B',
-        'NPK HaiDuong 16-16-8+TE (CAT)',
-        'NPK HaiDuong 16-6-20+TE (LÚA)',
-        'NPK HaiDuong 16-16-8+TE (LÚA)',
-        'NPK HaiDuong 22-5-5-9S+50B (LÚA)',
-        'Ca.Mg F1 BIO VN'
-      */
+      // Fallback to empty list if API fails
+      setAvailableProducts([]);
     }
   }, []);
 
@@ -1491,7 +1727,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   useEffect(() => {
     loadAvailableProducts();
   }, [loadAvailableProducts]);
-  return <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
@@ -1512,10 +1749,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 {getStatusText(cellData.capacity)}
               </div>
             </div>
-            {canEdit && !isEditing && <button onClick={() => setIsEditing(true)} className="flex items-center space-x-1 text-indigo-600 hover:text-indigo-800">
+            {canEdit && !isEditing && (
+              <button onClick={() => setIsEditing(true)} className="flex items-center space-x-1 text-indigo-600 hover:text-indigo-800">
                 <EditIcon className="h-4 w-4" />
                 <span>Chỉnh sửa</span>
-              </button>}
+              </button>
+            )}
             {isEditing && <div className="flex space-x-2">
                 <button onClick={() => setIsEditing(false)} className="flex items-center space-x-1 text-gray-600 hover:text-gray-800">
                   <XIcon className="h-4 w-4" />
@@ -1642,7 +1881,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                       {isEditing ? <select name="product" className="border border-gray-300 rounded px-2 py-1 text-sm mb-2 w-full" value={formData.product} onChange={handleInputChange}>
                           <option value="">-- Chọn sản phẩm --</option>
                           {availableProducts.map((product, index) => (
-                            <option key={index} value={product}>{product}</option>
+                            <option key={index} value={product.name}>{product.name}</option>
                           ))}
                         </select> :                         <h4 className="font-medium text-lg">
                           {cellProducts && cellProducts.length > 0 && cellProducts[0].productName 
@@ -1677,14 +1916,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                           </p>
                           {isEditing ? <input type="date" name="productionDate" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.productionDate} onChange={handleInputChange} /> : <p className="font-medium">
                               {(() => {
-                                // Debug logging
-                                console.log('🔍 Production Date Debug:', {
-                                  cellProducts: cellProducts,
-                                  firstProduct: cellProducts?.[0],
-                                  productionDate: cellProducts?.[0]?.productionDate,
-                                  cellDataProductionDate: cellData.productionDate
-                                });
-                                
                                 if (cellProducts && cellProducts.length > 0) {
                                   const firstProduct = cellProducts[0];
                                   if (firstProduct.productionDate) {
@@ -1699,14 +1930,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                           <p className="text-sm text-gray-600">Hạn sử dụng:</p>
                           {isEditing ? <input type="date" name="expiryDate" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.expiryDate} onChange={handleInputChange} /> : <p className="font-medium">
                               {(() => {
-                                // Debug logging
-                                console.log('🔍 Expiry Date Debug:', {
-                                  cellProducts: cellProducts,
-                                  firstProduct: cellProducts?.[0],
-                                  expiryDate: cellProducts?.[0]?.expiryDate,
-                                  cellDataExpiryDate: cellData.expiryDate
-                                });
-                                
                                 if (cellProducts && cellProducts.length > 0) {
                                   const firstProduct = cellProducts[0];
                                   if (firstProduct.expiryDate) {
@@ -1721,14 +1944,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                           <p className="text-sm text-gray-600">Nhà cung cấp:</p>
                           {isEditing ? <input type="text" name="supplier" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.supplier} onChange={handleInputChange} /> : <p className="font-medium">
                               {(() => {
-                                // Debug logging
-                                console.log('🔍 Supplier Debug:', {
-                                  cellProducts: cellProducts,
-                                  firstProduct: cellProducts?.[0],
-                                  supplier: cellProducts?.[0]?.supplier,
-                                  cellDataSupplier: cellData.supplier
-                                });
-                                
                                 if (cellProducts && cellProducts.length > 0) {
                                   const firstProduct = cellProducts[0];
                                   if (firstProduct.supplier) {
@@ -1757,7 +1972,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                                 <div>
                                   <p className="text-sm text-gray-600">Đơn giá:</p>
                                   <p className="font-medium text-green-600">
-                                    {product.unitPrice?.toLocaleString() || '0'}đ
+                                    {product.unitPrice && product.unitPrice > 0 ? 
+                                      product.unitPrice.toLocaleString() + 'đ/kg' :
+                                      (product.totalPrice && product.quantity && product.quantity > 0 ? 
+                                        (product.totalPrice / product.quantity).toLocaleString() + 'đ/kg' : 
+                                        '0đ/kg')
+                                    }
                                   </p>
                                 </div>
                                 <div>
@@ -1786,8 +2006,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                         </div>
                       )}
                       
-                      {/* Action buttons when product exists but is empty */}
-                      {((cellProducts && cellProducts.length > 0 
+                      {/* Action buttons when product exists but is empty - Only show when NOT under maintenance */}
+                      {!activeMaintenance && ((cellProducts && cellProducts.length > 0 
                         ? cellProducts.reduce((sum, product) => sum + (product.quantity || 0), 0)
                         : cellData.currentAmount) === 0) && (cellProducts && cellProducts.length > 0 && cellProducts[0].productName || cellData.product) && (
                         <div className="mt-4 flex justify-center space-x-3">
@@ -1815,10 +2035,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
 
                   </> : <div className="text-center py-4">
                     <p className="text-gray-500">Vị trí này hiện đang trống</p>
-                    {canImport && <button className="mt-2 px-3 py-1.5 bg-green-50 text-green-600 rounded-md text-sm hover:bg-green-100 transition-colors flex items-center mx-auto" onClick={() => setShowCreateImportModal(true)}>
-                        <UploadIcon className="h-4 w-4 mr-1" />
-                        Nhập hàng vào vị trí này
-                      </button>}
+                    {!activeMaintenance && canImport && (
+              <button className="mt-2 px-3 py-1.5 bg-green-50 text-green-600 rounded-md text-sm hover:bg-green-100 transition-colors flex items-center mx-auto" onClick={() => setShowCreateImportModal(true)}>
+                <UploadIcon className="h-4 w-4 mr-1" />
+                Nhập hàng vào vị trí này
+              </button>
+            )}
                   </div>}
               </div>}
           </div>
@@ -1858,10 +2080,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                         Chưa có nhân viên phụ trách vị trí này
                       </p>
                     </div>}
-                  {hasPermission('assign_staff') && <button className="bg-white p-3 rounded-lg shadow-sm border border-dashed border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-50" onClick={() => setShowAddStaffForm(true)}>
+                  {hasPermission('assign_staff') && (
+                    <button className="bg-white p-3 rounded-lg shadow-sm border border-dashed border-gray-300 flex items-center justify-center text-gray-500 hover:bg-gray-50" onClick={() => setShowAddStaffForm(true)}>
                       <UserIcon className="h-4 w-4 mr-1" />
                       <span className="text-sm">Thêm nhân viên</span>
-                    </button>}
+                    </button>
+                  )}
                 </div>}
             </div> : null}
           {/* Recent Activities - Only shown if user has permission AND section is visible */}
@@ -1978,42 +2202,115 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                   )}
                 </div>}
             </div> : null}
-          {/* Action Buttons */}
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {canImport && <button className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center space-x-2 hover:bg-green-700 transition-colors" onClick={() => setShowCreateImportModal(true)}>
-                <UploadIcon className="h-4 w-4" />
-                <span>Nhập hàng</span>
-              </button>}
-            {canExport && cellData.capacity > 0 && <button className="px-4 py-2 bg-red-600 text-white rounded-lg flex items-center space-x-2 hover:bg-red-700 transition-colors" onClick={() => setShowCreateExportModal(true)}>
-                <DownloadIcon className="h-4 w-4" />
-                <span>Xuất hàng</span>
-              </button>}
-            {canMaintenance && <button className="px-4 py-2 bg-amber-500 text-white rounded-lg flex items-center space-x-2 hover:bg-amber-600 transition-colors" onClick={() => setShowMaintenanceForm(true)}>
-                <WrenchIcon className="h-4 w-4" />
-                <span>Bảo trì</span>
-              </button>}
-            {canInventory && <button className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors" onClick={() => setShowInventoryForm(true)}>
-                <ClipboardListIcon className="h-4 w-4" />
-                <span>Kiểm kê</span>
-              </button>}
-            {canDeleteCell && <button className="px-4 py-2 bg-gray-700 text-white rounded-lg flex items-center space-x-2 hover:bg-gray-800 transition-colors" onClick={() => showConfirm(
-                'Xác nhận xóa vị trí',
-                `Bạn có chắc chắn muốn xóa sạch vị trí ${cellData.code}? Hành động này sẽ xóa sạch tất cả sản phẩm và chi tiết sản phẩm trong vị trí này. Vị trí sẽ trở thành trống nhưng vẫn giữ nguyên trong sơ đồ kho.`,
-                handleDeleteCell
-              )}>
-                <TrashIcon className="h-4 w-4" />
-                <span>Xóa vị trí</span>
-              </button>}
-            {/* Add Refresh Button */}
-            <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg flex items-center space-x-2 hover:bg-indigo-700 transition-colors" onClick={refreshCell}>
-              <RefreshCwIcon className="h-4 w-4" />
-              <span>Làm mới</span>
-            </button>
-          </div>
+          {/* Action Buttons - Only show when NOT under maintenance */}
+          {!activeMaintenance && (
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {canImport && (
+                <button className="px-4 py-2 bg-green-600 text-white rounded-lg flex items-center space-x-2 hover:bg-green-700 transition-colors" onClick={() => setShowCreateImportModal(true)}>
+                  <UploadIcon className="h-4 w-4" />
+                  <span>Nhập hàng</span>
+                </button>
+              )}
+              {canExport && cellData.capacity > 0 && (
+                <button className="px-4 py-2 bg-red-600 text-white rounded-lg flex items-center space-x-2 hover:bg-red-700 transition-colors" onClick={() => setShowCreateExportModal(true)}>
+                  <DownloadIcon className="h-4 w-4" />
+                  <span>Xuất hàng</span>
+                </button>
+              )}
+            </div>
+          )}
+            {/* Maintenance Warning */}
+            {activeMaintenance && (
+              <div className="col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center space-x-2">
+                  <div className="animate-pulse bg-amber-500 w-3 h-3 rounded-full"></div>
+                  <span className="text-amber-800 font-medium">⚠️ Đang bảo trì</span>
+                </div>
+                <p className="text-amber-700 text-sm mt-1">
+                  {activeMaintenance.title} - Tiến độ: {activeMaintenance.progress}%
+                </p>
+                
+                {/* Progress Bar */}
+                <div className="mt-2">
+                  <div className="w-full bg-amber-200 rounded-full h-2">
+                    <div 
+                      className="bg-amber-500 h-2 rounded-full transition-all duration-300 ease-in-out"
+                      style={{ width: `${activeMaintenance.progress}%` }}
+                    ></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-amber-600 mt-1">
+                    <span>0%</span>
+                    <span className="font-medium">{activeMaintenance.progress}%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+                
+                <div className="mt-3 flex space-x-2">
+                  <button 
+                    className="px-3 py-1 bg-amber-500 text-white text-sm rounded hover:bg-amber-600"
+                    onClick={() => setShowProgressModal(true)}
+                  >
+                    Cập nhật tiến độ
+                  </button>
+                  <button 
+                    className="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600"
+                    onClick={handleCompleteMaintenance}
+                  >
+                    Hoàn thành
+                  </button>
+                  <button 
+                    className="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
+                    onClick={() => setShowMaintenanceHistory(true)}
+                  >
+                    Lịch sử
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {/* Action Buttons - Only show when NOT under maintenance */}
+          {!activeMaintenance && (
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {canMaintenance && (
+                <button className="px-4 py-2 bg-amber-500 text-white rounded-lg flex items-center space-x-2 hover:bg-amber-600 transition-colors" onClick={() => setShowMaintenanceForm(true)}>
+                  <WrenchIcon className="h-4 w-4" />
+                  <span>Bảo trì</span>
+                </button>
+              )}
+              {canInventory && (
+                <button className="px-4 py-2 bg-blue-600 text-white rounded-lg flex items-center space-x-2 hover:bg-blue-700 transition-colors" onClick={() => setShowInventoryForm(true)}>
+                  <ClipboardListIcon className="h-4 w-4" />
+                  <span>Kiểm kê</span>
+                </button>
+              )}
+              {maintenanceRequests.length > 0 && (
+                <button className="px-4 py-2 bg-gray-500 text-white rounded-lg flex items-center space-x-2 hover:bg-gray-600 transition-colors" onClick={() => setShowMaintenanceHistory(true)}>
+                  <ClockIcon className="h-4 w-4" />
+                  <span>Lịch sử bảo trì</span>
+                </button>
+              )}
+              {canDeleteCell && (
+                <button className="px-4 py-2 bg-gray-700 text-white rounded-lg flex items-center space-x-2 hover:bg-gray-800 transition-colors" onClick={() => showConfirm(
+                  'Xác nhận xóa vị trí',
+                  `Bạn có chắc chắn muốn xóa sạch vị trí ${cellData.code}? Hành động này sẽ xóa sạch tất cả sản phẩm và chi tiết sản phẩm trong vị trí này. Vị trí sẽ trở thành trống nhưng vẫn giữ nguyên trong sơ đồ kho.`,
+                  handleDeleteCell
+                )}>
+                  <TrashIcon className="h-4 w-4" />
+                  <span>Xóa vị trí</span>
+                </button>
+              )}
+              {/* Add Refresh Button */}
+              <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg flex items-center space-x-2 hover:bg-indigo-700 transition-colors" onClick={refreshCell}>
+                <RefreshCwIcon className="h-4 w-4" />
+                <span>Làm mới</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
       {/* Import Form */}
-      {showImportForm && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      {showImportForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="bg-green-600 text-white p-4 rounded-t-lg flex justify-between items-center">
               <h2 className="text-lg font-semibold">
@@ -2029,13 +2326,18 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Sản phẩm
                   </label>
-                  <select className="w-full border border-gray-300 rounded-md px-3 py-2" value={importData.product} onChange={e => setImportData({
-                ...importData,
-                product: e.target.value
-              })}>
+                  <select className="w-full border border-gray-300 rounded-md px-3 py-2" value={importData.product} onChange={e => {
+                const selectedOption = e.target.selectedOptions[0];
+                const productId = selectedOption ? parseInt(selectedOption.getAttribute('data-product-id') || '0') : 0;
+                setImportData({
+                  ...importData,
+                  product: e.target.value,
+                  productId: productId
+                });
+              }}>
                     <option value="">-- Chọn sản phẩm --</option>
                     {availableProducts.map((product, index) => (
-                      <option key={index} value={product}>{product}</option>
+                      <option key={index} value={product.name} data-product-id={product.id}>{product.name}</option>
                     ))}
                   </select>
                 </div>
@@ -2117,6 +2419,15 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 supplier: e.target.value
               })} />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Đơn giá (VNĐ)
+                  </label>
+                  <input type="number" className="w-full border border-gray-300 rounded-md px-3 py-2" value={importData.unitPrice} onChange={e => setImportData({
+                ...importData,
+                unitPrice: parseFloat(e.target.value) || 0
+              })} min="0" step="0.01" />
+                </div>
               </div>
               <div className="mt-6 flex justify-end space-x-3">
                 <button className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300" onClick={() => setShowImportForm(false)}>
@@ -2128,9 +2439,11 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               </div>
             </div>
           </div>
-        </div>}
+        </div>
+      )}
       {/* Export Form */}
-      {showExportForm && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      {showExportForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="bg-red-600 text-white p-4 rounded-t-lg flex justify-between items-center">
               <h2 className="text-lg font-semibold">
@@ -2213,153 +2526,590 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               </div>
             </div>
           </div>
-        </div>}
+        </div>
+      )}
       {/* Maintenance Form */}
-      {showMaintenanceForm && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="bg-amber-500 text-white p-4 rounded-t-lg flex justify-between items-center">
-              <h2 className="text-lg font-semibold">
-                Bảo trì vị trí {cellData.code}
-              </h2>
-              <button onClick={() => setShowMaintenanceForm(false)} className="text-white hover:text-gray-200">
-                <XIcon className="h-5 w-5" />
+      {showMaintenanceForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-amber-500 to-amber-600 text-white p-6 rounded-t-lg flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <div className="bg-white bg-opacity-20 p-2 rounded-full">
+                  <WrenchIcon className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    Tạo yêu cầu bảo trì
+                  </h2>
+                  <p className="text-amber-100 text-sm">Vị trí {cellData.code}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowMaintenanceForm(false)} className="text-white hover:text-amber-200 transition-colors">
+                <XIcon className="h-6 w-6" />
               </button>
             </div>
             <div className="p-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Loại bảo trì
-                  </label>
-                  <select className="w-full border border-gray-300 rounded-md px-3 py-2" value={maintenanceData.type} onChange={e => setMaintenanceData({
-                ...maintenanceData,
-                type: e.target.value
-              })}>
-                    <option value="cleaning">Vệ sinh</option>
-                    <option value="repair">Sửa chữa</option>
-                    <option value="inspection">Kiểm tra định kỳ</option>
-                    <option value="calibration">Hiệu chuẩn thiết bị</option>
-                    <option value="other">Khác</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Mô tả công việc
-                  </label>
-                  <textarea className="w-full border border-gray-300 rounded-md px-3 py-2 h-24" value={maintenanceData.description} onChange={e => setMaintenanceData({
-                ...maintenanceData,
-                description: e.target.value
-              })}></textarea>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Ngày thực hiện
-                  </label>
-                  <input type="date" className="w-full border border-gray-300 rounded-md px-3 py-2" value={maintenanceData.scheduledDate} onChange={e => setMaintenanceData({
-                ...maintenanceData,
-                scheduledDate: e.target.value
-              })} />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Nhân viên phụ trách
-                  </label>
-                  <select className="w-full border border-gray-300 rounded-md px-3 py-2" value={maintenanceData.assignedStaff} onChange={e => setMaintenanceData({
-                ...maintenanceData,
-                assignedStaff: e.target.value
-              })}>
-                    <option value="">-- Chọn nhân viên --</option>
-                    <option value="Nguyễn Văn A">Nguyễn Văn A</option>
-                    <option value="Trần Thị B">Trần Thị B</option>
-                    <option value="Lê Văn C">Lê Văn C</option>
-                    <option value="Phạm Thị D">Phạm Thị D</option>
-                    <option value="Hoàng Văn E">Hoàng Văn E</option>
-                  </select>
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end space-x-3">
-                <button className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300" onClick={() => setShowMaintenanceForm(false)}>
-                  Hủy
-                </button>
-                <button className="px-4 py-2 bg-amber-500 text-white rounded-md hover:bg-amber-600" onClick={handleMaintenance}>
-                  Lập lịch bảo trì
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>}
-      {/* Inventory Check Form */}
-      {showInventoryForm && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
-            <div className="bg-blue-600 text-white p-4 rounded-t-lg flex justify-between items-center">
-              <h2 className="text-lg font-semibold">
-                Kiểm kê vị trí {cellData.code}
-              </h2>
-              <button onClick={() => setShowInventoryForm(false)} className="text-white hover:text-gray-200">
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6">
-              <div className="mb-4 bg-gray-50 p-3 rounded-md">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Sản phẩm:</span>
-                  <span className="font-medium">
-                    {cellData.productName || cellData.product || 'Không có'}
-                  </span>
-                </div>
-                <div className="flex justify-between mt-2">
-                  <span className="text-gray-600">Số lượng theo hệ thống:</span>
-                  <span className="font-medium">
-                    {cellData.currentAmount} kg
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Số lượng thực tế (kg)
-                  </label>
-                  <input type="number" className="w-full border border-gray-300 rounded-md px-3 py-2" value={inventoryData.actualAmount} onChange={e => {
-                const value = parseInt(e.target.value) || 0;
-                setInventoryData({
-                  ...inventoryData,
-                  actualAmount: value,
-                  discrepancy: value - cellData.currentAmount
-                });
-              }} />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Chênh lệch
-                  </label>
-                  <div className={`w-full px-3 py-2 border rounded-md ${inventoryData.discrepancy > 0 ? 'bg-green-50 border-green-200 text-green-700' : inventoryData.discrepancy < 0 ? 'bg-red-50 border-red-200 text-red-700' : 'bg-gray-50 border-gray-200 text-gray-700'}`}>
-                    {inventoryData.discrepancy > 0 ? `+${inventoryData.discrepancy} kg (thừa)` : inventoryData.discrepancy < 0 ? `${inventoryData.discrepancy} kg (thiếu)` : 'Khớp số lượng'}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Tiêu đề bảo trì *
+                    </label>
+                    <input 
+                      type="text" 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" 
+                      value={maintenanceData.title} 
+                      onChange={e => setMaintenanceData({
+                        ...maintenanceData,
+                        title: e.target.value
+                      })} 
+                      placeholder="Nhập tiêu đề bảo trì..."
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Loại bảo trì
+                    </label>
+                    <select className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" value={maintenanceData.maintenanceType} onChange={e => setMaintenanceData({
+                  ...maintenanceData,
+                  maintenanceType: e.target.value
+                })}>
+                      <option value="regular">🔧 Bảo trì định kỳ</option>
+                      <option value="repair">🔨 Sửa chữa</option>
+                      <option value="inspection">🔍 Kiểm tra</option>
+                      <option value="cleaning">🧹 Vệ sinh</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ưu tiên
+                    </label>
+                    <select className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" value={maintenanceData.priority} onChange={e => setMaintenanceData({
+                  ...maintenanceData,
+                  priority: e.target.value
+                })}>
+                      <option value="low">🟢 Thấp</option>
+                      <option value="medium">🟡 Trung bình</option>
+                      <option value="high">🟠 Cao</option>
+                      <option value="urgent">🔴 Khẩn cấp</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ngày thực hiện
+                    </label>
+                    <input type="date" className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" value={maintenanceData.scheduledDate} onChange={e => setMaintenanceData({
+                  ...maintenanceData,
+                  scheduledDate: e.target.value
+                })} />
                   </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Ghi chú
-                  </label>
-                  <textarea className="w-full border border-gray-300 rounded-md px-3 py-2 h-24" value={inventoryData.notes} onChange={e => setInventoryData({
-                ...inventoryData,
-                notes: e.target.value
-              })} placeholder="Nhập ghi chú về tình trạng hàng hóa, lý do chênh lệch (nếu có)..."></textarea>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Nhân viên phụ trách *
+                    </label>
+                    <select 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" 
+                      value={maintenanceData.assignedTo} 
+                      onChange={e => setMaintenanceData({
+                        ...maintenanceData,
+                        assignedTo: e.target.value
+                      })}
+                      disabled={loadingEmployees}
+                      required
+                    >
+                      <option value="">
+                        {loadingEmployees ? '⏳ Đang tải danh sách nhân viên...' : '👤 Chọn nhân viên'}
+                      </option>
+                      {employees.map(employee => (
+                        <option key={employee.id} value={employee.username}>
+                          {employee.fullName || employee.username} ({employee.username})
+                        </option>
+                      ))}
+                    </select>
+                    {loadingEmployees && (
+                      <p className="text-sm text-amber-600 mt-2 flex items-center">
+                        <span className="animate-spin mr-2">⏳</span>
+                        Đang tải danh sách nhân viên...
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Thời gian dự kiến
+                    </label>
+                    <input 
+                      type="text" 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" 
+                      value={maintenanceData.estimatedDuration} 
+                      onChange={e => setMaintenanceData({
+                        ...maintenanceData,
+                        estimatedDuration: e.target.value
+                      })} 
+                      placeholder="VD: 2 giờ, 1 ngày, 3 ngày..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Mô tả chi tiết
+                    </label>
+                    <textarea 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 h-24 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all resize-none" 
+                      value={maintenanceData.description} 
+                      onChange={e => setMaintenanceData({
+                        ...maintenanceData,
+                        description: e.target.value
+                      })}
+                      placeholder="Mô tả chi tiết công việc cần thực hiện..."
+                    ></textarea>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ghi chú thêm
+                    </label>
+                    <textarea 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 h-20 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all resize-none" 
+                      value={maintenanceData.notes} 
+                      onChange={e => setMaintenanceData({
+                        ...maintenanceData,
+                        notes: e.target.value
+                      })}
+                      placeholder="Ghi chú thêm về yêu cầu bảo trì..."
+                    ></textarea>
+                  </div>
                 </div>
               </div>
-              <div className="mt-6 flex justify-end space-x-3">
-                <button className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300" onClick={() => setShowInventoryForm(false)}>
+              
+              <div className="mt-8 flex justify-end space-x-4">
+                <button 
+                  className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium" 
+                  onClick={() => setShowMaintenanceForm(false)}
+                >
                   Hủy
                 </button>
-                <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" onClick={handleInventoryCheck}>
-                  Xác nhận kiểm kê
+                <button 
+                  className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-lg hover:from-amber-600 hover:to-amber-700 transition-all font-medium shadow-lg hover:shadow-xl" 
+                  onClick={handleMaintenance}
+                >
+                  <WrenchIcon className="h-4 w-4 inline mr-2" />
+                  Tạo yêu cầu bảo trì
                 </button>
               </div>
             </div>
           </div>
-        </div>}
+        </div>
+      )}
+      {/* Inventory Check Form - Enhanced */}
+      {showInventoryForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-lg flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <div className="bg-white bg-opacity-20 p-2 rounded-full">
+                  <ClipboardListIcon className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    Tạo phiếu kiểm kê
+                  </h2>
+                  <p className="text-blue-100 text-sm">Vị trí {cellData.code}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowInventoryForm(false)} className="text-white hover:text-blue-200 transition-colors">
+                <XIcon className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Số phiếu kiểm kê *
+                    </label>
+                    <div className="flex space-x-2">
+                      <input 
+                        type="text" 
+                        className="flex-1 border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all" 
+                        value={inventoryData.checkNumber} 
+                        onChange={e => setInventoryData({
+                          ...inventoryData,
+                          checkNumber: e.target.value
+                        })} 
+                        placeholder="VD: KK20241027001"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setInventoryData(prev => ({
+                          ...prev,
+                          checkNumber: generateCheckNumber()
+                        }))}
+                        className="px-4 py-3 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors flex items-center"
+                        title="Tạo số phiếu mới"
+                      >
+                        <RefreshCwIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Số phiếu sẽ được tạo tự động, bạn có thể chỉnh sửa nếu cần
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ngày kiểm kê
+                    </label>
+                    <input 
+                      type="date" 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all" 
+                      value={inventoryData.checkDate} 
+                      onChange={e => setInventoryData({
+                        ...inventoryData,
+                        checkDate: e.target.value
+                      })} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Mô tả chi tiết *
+                    </label>
+                    <textarea 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 h-24 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all resize-none" 
+                      value={inventoryData.description} 
+                      onChange={e => setInventoryData({
+                        ...inventoryData,
+                        description: e.target.value
+                      })}
+                      placeholder="Mô tả chi tiết về việc kiểm kê..."
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Ghi chú thêm
+                    </label>
+                    <textarea 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 h-24 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all resize-none" 
+                      value={inventoryData.notes} 
+                      onChange={e => setInventoryData({
+                        ...inventoryData,
+                        notes: e.target.value
+                      })}
+                      placeholder="Ghi chú thêm về việc kiểm kê..."
+                    />
+                  </div>
+                  
+                  {/* Products Summary */}
+                  {cellProducts && cellProducts.length > 0 ? (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <h4 className="text-sm font-semibold text-blue-800 mb-3 flex items-center">
+                        <ClipboardListIcon className="h-4 w-4 mr-2" />
+                        Sản phẩm sẽ được kiểm kê ({cellProducts.length} sản phẩm)
+                      </h4>
+                      <div className="space-y-3 max-h-48 overflow-y-auto">
+                        {cellProducts.map((product, index) => (
+                          <div key={index} className="bg-white rounded-lg p-3 border border-blue-100">
+                            <div className="flex justify-between items-start mb-2">
+                              <div className="flex-1">
+                                <div className="text-sm font-medium text-blue-900">{product.productName}</div>
+                                {product.batchNumber && (
+                                  <div className="text-xs text-blue-600">Lô: {product.batchNumber}</div>
+                                )}
+                              </div>
+                              <div className="text-right">
+                                <div className="text-sm font-semibold text-blue-700">
+                                  {product.quantity} {product.unit || 'kg'}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex justify-between text-xs text-gray-600">
+                              <span>Vị trí: {cellData.code}</span>
+                              {product.supplier && (
+                                <span>NCC: {product.supplier}</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                      <div className="flex items-center">
+                        <AlertCircleIcon className="h-5 w-5 text-amber-600 mr-2" />
+                        <div>
+                          <p className="text-sm font-medium text-amber-800">Không có sản phẩm để kiểm kê</p>
+                          <p className="text-xs text-amber-600">Vị trí này hiện đang trống</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <div className="flex items-start space-x-2">
+                      <div className="text-amber-600 mt-0.5">ℹ️</div>
+                      <div className="text-sm text-amber-700">
+                        <p className="font-medium mb-1">Lưu ý quan trọng:</p>
+                        <ul className="list-disc list-inside space-y-1">
+                          <li>Phiếu kiểm kê sẽ được tạo cho tất cả sản phẩm trong vị trí này</li>
+                          <li>Bạn có thể cập nhật số lượng thực tế sau khi tạo phiếu</li>
+                          <li>Hệ thống sẽ tự động tính toán chênh lệch giữa số lượng hệ thống và thực tế</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-8 flex justify-end space-x-4">
+                <button 
+                  className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium" 
+                  onClick={() => setShowInventoryForm(false)}
+                >
+                  Hủy
+                </button>
+                <button 
+                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all font-medium shadow-lg hover:shadow-xl" 
+                  onClick={handleInventoryCheck}
+                >
+                  <ClipboardListIcon className="h-4 w-4 inline mr-2" />
+                  Tạo phiếu kiểm kê
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Progress Update Modal */}
+      {showProgressModal && activeMaintenance && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-lg">
+            <div className="bg-gradient-to-r from-amber-500 to-amber-600 text-white p-6 rounded-t-lg flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <div className="bg-white bg-opacity-20 p-2 rounded-full">
+                  <ClockIcon className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    Cập nhật tiến độ bảo trì
+                  </h2>
+                  <p className="text-amber-100 text-sm">{activeMaintenance.title}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowProgressModal(false)} className="text-white hover:text-amber-200 transition-colors">
+                <XIcon className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <div className="mb-6 bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium text-amber-800">Tiến độ hiện tại</span>
+                  <span className="text-lg font-bold text-amber-900">{activeMaintenance.progress}%</span>
+                </div>
+                <div className="w-full bg-amber-200 rounded-full h-3">
+                  <div 
+                    className="bg-amber-500 h-3 rounded-full transition-all duration-300"
+                    style={{ width: `${activeMaintenance.progress}%` }}
+                  ></div>
+                </div>
+              </div>
+              
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">
+                    Tiến độ mới (%)
+                  </label>
+                  <div className="relative">
+                    <input 
+                      type="number" 
+                      min="0" 
+                      max="100" 
+                      className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-lg font-medium focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all" 
+                      value={progressData.progress} 
+                      onChange={e => setProgressData({
+                        ...progressData,
+                        progress: parseInt(e.target.value) || 0
+                      })} 
+                      placeholder="Nhập tiến độ (0-100)"
+                    />
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-medium">
+                      %
+                    </div>
+                  </div>
+                  <div className="mt-2 flex justify-between text-xs text-gray-500">
+                    <span>0%</span>
+                    <span>25%</span>
+                    <span>50%</span>
+                    <span>75%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">
+                    Ghi chú cập nhật
+                  </label>
+                  <textarea 
+                    className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 h-24 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 transition-all resize-none" 
+                    value={progressData.notes} 
+                    onChange={e => setProgressData({
+                      ...progressData,
+                      notes: e.target.value
+                    })} 
+                    placeholder="Mô tả chi tiết về tiến độ bảo trì hiện tại..."
+                  />
+                </div>
+              </div>
+              
+              <div className="flex justify-end space-x-4 mt-8">
+                <button 
+                  className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium" 
+                  onClick={() => setShowProgressModal(false)}
+                >
+                  Hủy
+                </button>
+                <button 
+                  className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-lg hover:from-amber-600 hover:to-amber-700 transition-all font-medium shadow-lg hover:shadow-xl" 
+                  onClick={handleUpdateProgress}
+                >
+                  <ClockIcon className="h-4 w-4 inline mr-2" />
+                  Cập nhật tiến độ
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Maintenance History Modal */}
+      {showMaintenanceHistory && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-gray-600 to-gray-700 text-white p-6 rounded-t-lg flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <div className="bg-white bg-opacity-20 p-2 rounded-full">
+                  <ClockIcon className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold">
+                    Lịch sử bảo trì
+                  </h2>
+                  <p className="text-gray-200 text-sm">Vị trí {cellData.code}</p>
+                </div>
+              </div>
+              <button onClick={() => setShowMaintenanceHistory(false)} className="text-white hover:text-gray-200 transition-colors">
+                <XIcon className="h-6 w-6" />
+              </button>
+            </div>
+            <div className="p-6">
+              <div className="space-y-6">
+                {maintenanceRequests.map((request) => (
+                  <div key={request.id} className="bg-white border-2 border-gray-100 rounded-xl p-6 shadow-sm hover:shadow-md transition-all">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex-1">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{request.title}</h3>
+                        <p className="text-gray-600 text-sm leading-relaxed">{request.description}</p>
+                      </div>
+                      <span className={`px-3 py-1 text-sm font-medium rounded-full ${
+                        request.status === 'completed' ? 'bg-green-100 text-green-800' :
+                        request.status === 'in_progress' ? 'bg-amber-100 text-amber-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {request.status === 'completed' ? '✅ Hoàn thành' :
+                         request.status === 'in_progress' ? '🔄 Đang thực hiện' :
+                         '⏳ Chờ xử lý'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Loại:</span>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          request.maintenanceType === 'regular' ? 'bg-blue-100 text-blue-800' :
+                          request.maintenanceType === 'repair' ? 'bg-red-100 text-red-800' :
+                          request.maintenanceType === 'inspection' ? 'bg-green-100 text-green-800' :
+                          request.maintenanceType === 'cleaning' ? 'bg-purple-100 text-purple-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {request.maintenanceType === 'regular' ? 'Bảo trì định kỳ' :
+                           request.maintenanceType === 'repair' ? 'Sửa chữa' :
+                           request.maintenanceType === 'inspection' ? 'Kiểm tra' :
+                           request.maintenanceType === 'cleaning' ? 'Vệ sinh' :
+                           request.maintenanceType}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Ưu tiên:</span>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          request.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                          request.priority === 'high' ? 'bg-orange-100 text-orange-800' :
+                          request.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                          request.priority === 'low' ? 'bg-green-100 text-green-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {request.priority === 'urgent' ? 'Khẩn cấp' :
+                           request.priority === 'high' ? 'Cao' :
+                           request.priority === 'medium' ? 'Trung bình' :
+                           request.priority === 'low' ? 'Thấp' :
+                           request.priority}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Người phụ trách:</span>
+                        <span className="text-gray-900 font-medium">{request.assignedTo}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Tiến độ:</span>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-16 h-2 bg-gray-200 rounded-full">
+                            <div 
+                              className={`h-2 rounded-full transition-all duration-300 ${
+                                request.progress >= 100 ? 'bg-green-500' :
+                                request.progress >= 70 ? 'bg-blue-500' :
+                                request.progress >= 40 ? 'bg-yellow-500' :
+                                'bg-red-500'
+                              }`}
+                              style={{ width: `${request.progress}%` }}
+                            ></div>
+                          </div>
+                          <span className="text-gray-900 font-medium text-xs">{request.progress}%</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Ngày tạo:</span>
+                        <span className="text-gray-900">{new Date(request.createdAt).toLocaleString('vi-VN')}</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-500 font-medium">Ngày dự kiến:</span>
+                        <span className="text-gray-900">{new Date(request.scheduledDate).toLocaleDateString('vi-VN')}</span>
+                      </div>
+                    </div>
+                    {request.notes && (
+                      <div className="mt-2 text-sm text-gray-600">
+                        <strong>Ghi chú:</strong> {request.notes}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {maintenanceRequests.length === 0 && (
+                  <div className="text-center text-gray-500 py-8">
+                    Chưa có lịch sử bảo trì nào cho vị trí này
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Delete Confirmation */}
       {/* Add Staff Form */}
-      {showAddStaffForm && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      {showAddStaffForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
             <div className="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
               <h2 className="text-lg font-semibold">
@@ -2466,7 +3216,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               </div>
             </div>
           </div>
-        </div>}
+        </div>
+      )}
       
       {/* Create Batch Form - Sử dụng form chung từ ProductBatchManagement */}
       {showCreateBatchForm && (
@@ -2545,6 +3296,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         type="danger"
       />
 
-    </div>;
+    </div>
+  );
 };
+
 export default WarehouseCellDetails;

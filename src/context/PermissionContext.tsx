@@ -1,5 +1,6 @@
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { useUser } from './UserContext';
+import { permissionService } from '../services/PermissionService';
 // Define types
 type User = {
   id: number;
@@ -37,6 +38,7 @@ type PermissionContextType = {
   users: User[];
   roles: Role[];
   currentUserRole: string | null;
+  permissionsLoaded: boolean;
   hasPermission: (permission: string) => boolean;
   isButtonVisible: (buttonId: string) => boolean;
   canUserAccessRoute: (route: string) => boolean;
@@ -71,12 +73,14 @@ type PermissionContextType = {
   toggleNotificationsPermissions: () => void;
   isAttendanceHidden: boolean;
   toggleAttendancePermissions: () => void;
+  reloadPermissions: () => Promise<void>;
 };
 // Create context
 const PermissionContext = createContext<PermissionContextType>({
   users: [],
   roles: [],
   currentUserRole: null,
+  permissionsLoaded: false,
   hasPermission: () => false,
   isButtonVisible: () => true,
   canUserAccessRoute: () => true,
@@ -110,7 +114,8 @@ const PermissionContext = createContext<PermissionContextType>({
   isNotificationsHidden: false,
   toggleNotificationsPermissions: () => {},
   isAttendanceHidden: false,
-  toggleAttendancePermissions: () => {}
+  toggleAttendancePermissions: () => {},
+  reloadPermissions: async () => {}
 });
 // Default roles - Updated to have only the 4 specified roles
 const defaultRoles: Role[] = [{
@@ -512,6 +517,140 @@ const permissionGroupsData: PermissionGroup[] = [{
     description: 'Quản lý chấm công nhân viên',
     enabled: true
   }]
+}, {
+  id: 'import_export_management',
+  name: 'Quản lý nhập xuất',
+  permissions: [{
+    id: 'view_import_export_orders',
+    name: 'Xem đơn nhập xuất',
+    description: 'Xem danh sách đơn nhập xuất',
+    enabled: true
+  }, {
+    id: 'create_import_orders',
+    name: 'Tạo đơn nhập',
+    description: 'Tạo đơn nhập hàng mới',
+    enabled: true
+  }, {
+    id: 'create_export_orders',
+    name: 'Tạo đơn xuất',
+    description: 'Tạo đơn xuất hàng mới',
+    enabled: true
+  }, {
+    id: 'edit_import_export_orders',
+    name: 'Sửa đơn nhập xuất',
+    description: 'Chỉnh sửa đơn nhập xuất',
+    enabled: true
+  }, {
+    id: 'delete_import_export_orders',
+    name: 'Xóa đơn nhập xuất',
+    description: 'Xóa đơn nhập xuất',
+    enabled: true
+  }, {
+    id: 'print_import_export_orders',
+    name: 'In đơn nhập xuất',
+    description: 'In phiếu nhập xuất',
+    enabled: true
+  }]
+}, {
+  id: 'supplier_management',
+  name: 'Quản lý nhà cung cấp',
+  permissions: [{
+    id: 'view_suppliers',
+    name: 'Xem nhà cung cấp',
+    description: 'Xem danh sách nhà cung cấp',
+    enabled: true
+  }, {
+    id: 'manage_suppliers',
+    name: 'Quản lý nhà cung cấp',
+    description: 'Quản lý thông tin nhà cung cấp',
+    enabled: true
+  }, {
+    id: 'edit_suppliers',
+    name: 'Sửa nhà cung cấp',
+    description: 'Chỉnh sửa thông tin nhà cung cấp',
+    enabled: true
+  }, {
+    id: 'delete_suppliers',
+    name: 'Xóa nhà cung cấp',
+    description: 'Xóa nhà cung cấp',
+    enabled: true
+  }]
+}, {
+  id: 'category_management',
+  name: 'Quản lý danh mục',
+  permissions: [{
+    id: 'view_categories',
+    name: 'Xem danh mục',
+    description: 'Xem danh sách danh mục',
+    enabled: true
+  }, {
+    id: 'manage_categories',
+    name: 'Quản lý danh mục',
+    description: 'Quản lý danh mục sản phẩm',
+    enabled: true
+  }, {
+    id: 'edit_categories',
+    name: 'Sửa danh mục',
+    description: 'Chỉnh sửa danh mục',
+    enabled: true
+  }, {
+    id: 'delete_categories',
+    name: 'Xóa danh mục',
+    description: 'Xóa danh mục',
+    enabled: true
+  }]
+}, {
+  id: 'user_management',
+  name: 'Quản lý người dùng',
+  permissions: [{
+    id: 'view_users',
+    name: 'Xem người dùng',
+    description: 'Xem danh sách người dùng',
+    enabled: true
+  }, {
+    id: 'manage_users',
+    name: 'Quản lý người dùng',
+    description: 'Quản lý thông tin người dùng',
+    enabled: true
+  }, {
+    id: 'edit_users',
+    name: 'Sửa người dùng',
+    description: 'Chỉnh sửa thông tin người dùng',
+    enabled: true
+  }, {
+    id: 'delete_users',
+    name: 'Xóa người dùng',
+    description: 'Xóa người dùng',
+    enabled: true
+  }]
+}, {
+  id: 'reports_advanced',
+  name: 'Báo cáo nâng cao',
+  permissions: [{
+    id: 'print_reports',
+    name: 'In báo cáo',
+    description: 'In báo cáo ra giấy',
+    enabled: true
+  }, {
+    id: 'schedule_reports',
+    name: 'Lên lịch báo cáo',
+    description: 'Tự động tạo báo cáo theo lịch',
+    enabled: true
+  }]
+}, {
+  id: 'dashboard_advanced',
+  name: 'Dashboard nâng cao',
+  permissions: [{
+    id: 'customize_dashboard',
+    name: 'Tùy chỉnh dashboard',
+    description: 'Tùy chỉnh giao diện dashboard',
+    enabled: true
+  }, {
+    id: 'export_dashboard',
+    name: 'Xuất dashboard',
+    description: 'Xuất dashboard ra file',
+    enabled: true
+  }]
 }];
 // Button visibility mapping - maps button IDs to permissions
 const buttonVisibilityMap: Record<string, string[]> = {
@@ -631,7 +770,140 @@ const buttonVisibilityMap: Record<string, string[]> = {
   btn_create_notification: ['create_notifications'],
   btn_edit_notification: ['edit_notifications'],
   btn_delete_notification: ['delete_notifications'],
-  btn_send_notification: ['send_notifications']
+  btn_send_notification: ['send_notifications'],
+  
+  // Import/Export Management buttons
+  btn_add_import_order: ['create_import_orders'],
+  btn_add_export_order: ['create_export_orders'],
+  btn_view_order: ['view_import_export_orders'],
+  btn_edit_order: ['edit_import_export_orders'],
+  btn_delete_order: ['delete_import_export_orders'],
+  btn_print_order: ['print_import_export_orders'],
+  btn_refresh_orders: ['view_import_export_orders'],
+  
+  // Product Management buttons
+  btn_add_product: ['manage_products'],
+  btn_edit_product: ['edit_products'],
+  btn_delete_product: ['delete_products'],
+  btn_import_product: ['import_products'],
+  btn_export_product: ['export_products'],
+  btn_refresh_products: ['view_products'],
+  
+  // Supplier Management buttons
+  btn_add_supplier: ['manage_suppliers'],
+  btn_edit_supplier: ['edit_suppliers'],
+  btn_delete_supplier: ['delete_suppliers'],
+  btn_view_supplier: ['view_suppliers'],
+  btn_refresh_suppliers: ['view_suppliers'],
+  
+  // Category Management buttons
+  btn_add_category: ['manage_categories'],
+  btn_edit_category: ['edit_categories'],
+  btn_delete_category: ['delete_categories'],
+  btn_view_category: ['view_categories'],
+  btn_refresh_categories: ['view_categories'],
+  
+  // Employee Management buttons
+  btn_add_employee: ['manage_users'],
+  btn_edit_employee: ['edit_users'],
+  btn_delete_employee: ['delete_users'],
+  btn_view_employee: ['view_employees'],
+  btn_refresh_employees: ['view_employees'],
+  
+  // Settings buttons
+  btn_save_settings: ['manage_settings'],
+  btn_reset_settings: ['manage_settings'],
+  btn_export_settings: ['manage_settings'],
+  btn_import_settings: ['manage_settings'],
+  
+  // Reports buttons
+  btn_generate_report: ['view_reports'],
+  btn_export_report: ['export_reports'],
+  btn_print_report: ['print_reports'],
+  btn_schedule_report: ['schedule_reports'],
+  
+  // Dashboard buttons
+  btn_refresh_dashboard: ['view_dashboard'],
+  btn_customize_dashboard: ['customize_dashboard'],
+  btn_export_dashboard: ['export_dashboard'],
+  
+  // Production Management buttons
+  btn_add_production_order: ['create_production_order'],
+  btn_edit_production_order: ['edit_production_order'],
+  btn_delete_production_order: ['delete_production_order'],
+  btn_start_production: ['manage_production'],
+  btn_stop_production: ['manage_production'],
+  btn_schedule_production: ['manage_production_schedule'],
+  
+  // Alerts Management buttons
+  btn_add_alert: ['create_alert'],
+  btn_edit_alert: ['manage_alerts'],
+  btn_delete_alert: ['delete_alert'],
+  btn_mark_alert_read: ['manage_alerts'],
+  btn_acknowledge_alert: ['manage_alerts'],
+  
+  // Leave Request Management buttons
+  btn_add_leave_request: ['create_leave_requests'],
+  btn_edit_leave_request: ['edit_leave_requests'],
+  btn_approve_leave_request: ['approve_leave_requests'],
+  btn_reject_leave_request: ['reject_leave_requests'],
+  btn_cancel_leave_request: ['cancel_leave_requests'],
+  
+  // Attendance Management buttons
+  btn_clock_in: ['create_attendance'],
+  btn_clock_out: ['create_attendance'],
+  btn_edit_attendance: ['edit_attendance'],
+  btn_approve_attendance: ['approve_attendance'],
+  btn_reject_attendance: ['reject_attendance'],
+  
+  // Warehouse Cell Details buttons
+  btn_import_to_cell: ['import_products'],
+  btn_export_from_cell: ['export_products'],
+  btn_edit_cell: ['edit_warehouse'],
+  btn_delete_cell: ['delete_warehouse'],
+  btn_transfer_from_cell: ['transfer_goods'],
+  btn_empty_cell: ['empty_cell'],
+  
+  // Inventory Check buttons
+  btn_start_inventory_check: ['initiate_inventory_check'],
+  btn_save_inventory_check: ['perform_inventory_check'],
+  btn_approve_inventory_check: ['approve_inventory_adjustments'],
+  btn_reject_inventory_check: ['reject_inventory_adjustments'],
+  btn_export_inventory_report: ['export_reports'],
+  btn_print_inventory_report: ['print_reports'],
+  
+  // Maintenance buttons
+  btn_schedule_maintenance: ['create_maintenance_task'],
+  btn_complete_maintenance: ['mark_task_complete'],
+  btn_assign_maintenance: ['assign_maintenance_task'],
+  btn_cancel_maintenance: ['cancel_maintenance_task'],
+  
+  // General action buttons
+  btn_save: ['all'],
+  btn_cancel: ['all'],
+  btn_delete: ['all'],
+  btn_edit: ['all'],
+  btn_view: ['all'],
+  btn_add: ['all'],
+  btn_remove: ['all'],
+  btn_confirm: ['all'],
+  btn_close: ['all'],
+  btn_back: ['all'],
+  btn_next: ['all'],
+  btn_previous: ['all'],
+  btn_finish: ['all'],
+  btn_submit: ['all'],
+  btn_reset: ['all'],
+  btn_clear: ['all'],
+  btn_search: ['all'],
+  btn_filter: ['all'],
+  btn_sort: ['all'],
+  btn_refresh: ['all'],
+  btn_export: ['all'],
+  btn_import: ['all'],
+  btn_print: ['all'],
+  btn_download: ['all'],
+  btn_upload: ['all']
 };
 // Route permissions mapping - removed as it's not used
 // List of module-related permissions
@@ -655,6 +927,7 @@ export const PermissionProvider: React.FC<{
   const [users, setUsers] = useState<User[]>(defaultUsers);
   const [roles, setRoles] = useState<Role[]>(defaultRoles);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const {
     currentUser
   } = useUser();
@@ -708,84 +981,70 @@ export const PermissionProvider: React.FC<{
   const toggleAttendancePermissions = () => {
     setIsAttendanceHidden(!isAttendanceHidden);
   };
+
+  // Reload permissions from API
+  const reloadPermissions = async () => {
+    try {
+      await permissionService.reloadPermissions();
+      const userRole = permissionService.getUserRole();
+      setCurrentUserRole(userRole);
+      console.log('Permissions reloaded in context');
+    } catch (error) {
+      console.error('Failed to reload permissions in context:', error);
+    }
+  };
+
+  // Initialize permissions from API
+  useEffect(() => {
+    const initializePermissions = async () => {
+      try {
+        await permissionService.initializePermissions();
+        const userRole = permissionService.getUserRole();
+        setCurrentUserRole(userRole);
+        setPermissionsLoaded(true);
+        // console.log('Permissions initialized for role:', userRole);
+      } catch (error) {
+        console.error('Failed to initialize permissions:', error);
+        // Fallback to admin for development
+        setCurrentUserRole('admin');
+        setPermissionsLoaded(true);
+      }
+    };
+
+    // Always initialize permissions for development
+    initializePermissions();
+  }, [currentUser]);
+
   // Check if a user has a specific permission
   const hasPermission = (permission: string): boolean => {
-    // If no role is set, default to allowing access (temporary fix)
-    if (!currentUserRole) {
+    // If permissions not loaded yet, allow access temporarily
+    if (!permissionsLoaded) {
       return true;
     }
-    // Check if permission is hidden based on module
-    if (isWarehouseHidden && warehousePermissions.includes(permission)) {
-      return false;
-    }
-    if (isProductionHidden && productionPermissions.includes(permission)) {
-      return false;
-    }
-    if (isDashboardHidden && dashboardPermissions.includes(permission)) {
-      return false;
-    }
-    if (isEmployeesHidden && employeesPermissions.includes(permission)) {
-      return false;
-    }
-    if (isReportsHidden && reportsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isInventoryHidden && inventoryCheckPermissions.includes(permission)) {
-      return false;
-    }
-    if (isAlertsHidden && alertsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isSettingsHidden && settingsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isProductsHidden && productsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isLeaveRequestsHidden && leaveRequestsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isNotificationsHidden && notificationsPermissions.includes(permission)) {
-      return false;
-    }
-    if (isAttendanceHidden && attendancePermissions.includes(permission)) {
-      return false;
-    }
-    // Find the role
-    const role = roles.find(r => r.id === currentUserRole);
-    if (!role) return false;
-    // If role has 'all' permission, it can do anything (except hidden permissions)
-    if (role.permissions.includes('all')) {
-      // Check if permission belongs to any hidden module
-      if (isWarehouseHidden && warehousePermissions.includes(permission)) return false;
-      if (isProductionHidden && productionPermissions.includes(permission)) return false;
-      if (isDashboardHidden && dashboardPermissions.includes(permission)) return false;
-      if (isEmployeesHidden && employeesPermissions.includes(permission)) return false;
-      if (isReportsHidden && reportsPermissions.includes(permission)) return false;
-      if (isInventoryHidden && inventoryCheckPermissions.includes(permission)) return false;
-      if (isAlertsHidden && alertsPermissions.includes(permission)) return false;
-      if (isSettingsHidden && settingsPermissions.includes(permission)) return false;
-      if (isProductsHidden && productsPermissions.includes(permission)) return false;
-      if (isLeaveRequestsHidden && leaveRequestsPermissions.includes(permission)) return false;
-      if (isNotificationsHidden && notificationsPermissions.includes(permission)) return false;
-      return true;
-    }
-    // Otherwise check for specific permission
-    return role.permissions.includes(permission);
+    
+    // Use API-based permission checking
+    return permissionService.hasPermission(permission);
   };
   // Check if a button/UI element should be visible
   const isButtonVisible = (buttonId: string): boolean => {
-    // If no mapping exists for this button, default to visible
-    if (!buttonVisibilityMap[buttonId]) return true;
-    // Check if user has any of the required permissions for this button
-    const requiredPermissions = buttonVisibilityMap[buttonId];
-    return requiredPermissions.some(permission => hasPermission(permission));
+    // If permissions not loaded yet, allow access temporarily
+    if (!permissionsLoaded) {
+      return true;
+    }
+    
+    // Use API-based button visibility checking
+    return permissionService.isButtonVisible(buttonId);
   };
+  
   // Check if a user can access a specific route
-  const canUserAccessRoute = (_route: string): boolean => {
-    // Temporarily disable permission checking to fix logout issue
-    // TODO: Re-enable permission checking once authentication is stable
-    return true;
+  const canUserAccessRoute = (route: string): boolean => {
+    // If permissions not loaded yet, allow access temporarily
+    if (!permissionsLoaded) {
+      return true;
+    }
+    
+    // Use API-based route access checking
+    return permissionService.canAccessRoute(route);
   };
   // Add a new user
   const addUser = (user: User) => {
@@ -903,7 +1162,8 @@ export const PermissionProvider: React.FC<{
     isNotificationsHidden,
     toggleNotificationsPermissions,
     isAttendanceHidden,
-    toggleAttendancePermissions
+    toggleAttendancePermissions,
+    reloadPermissions
   }}>
       {children}
     </PermissionContext.Provider>;

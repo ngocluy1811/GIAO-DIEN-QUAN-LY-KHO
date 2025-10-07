@@ -1,28 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldIcon, CheckIcon, XIcon, InfoIcon, AlertCircleIcon, Search, SaveIcon, RefreshCwIcon, CheckCircleIcon } from 'lucide-react';
 import { usePermission } from '../../context/PermissionContext';
 import { toast } from 'sonner';
 import { useNotification } from '../modals/NotificationSystem';
-import PermissionGroup from './PermissionGroup';
+// import PermissionGroup from './PermissionGroup'; // Component doesn't exist
 const PermissionMatrix = () => {
   const {
     roles,
     updateRole,
     getPermissionGroups,
-    hasPermission,
-    currentUserRole
+    hasPermission
   } = usePermission();
   const {
     showNotification
   } = useNotification();
-  const [permissionGroups, setPermissionGroups] = useState(getPermissionGroups());
+  const [permissionGroups] = useState(getPermissionGroups());
   const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredGroups, setFilteredGroups] = useState(permissionGroups);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [pendingChanges, setPendingChanges] = useState(false);
   const [originalRoles, setOriginalRoles] = useState(roles);
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [showSuccess] = useState(false);
   // Initialize expanded groups
   useEffect(() => {
     const initialExpandedState: Record<string, boolean> = {};
@@ -132,85 +131,8 @@ const PermissionMatrix = () => {
     if (role.permissions.includes('all')) return true;
     return role.permissions.includes(permissionId);
   };
-  // Toggle a permission group for a role
-  const togglePermissionGroup = (groupId: string, roleId: string) => {
-    if (!hasPermission('manage_permissions')) {
-      showNotification({
-        message: 'Bạn không có quyền thay đổi phân quyền',
-        type: 'error',
-        duration: 3000
-      });
-      return;
-    }
-    const group = permissionGroups.find(g => g.id === groupId);
-    if (!group) return;
-    const roleIndex = roles.findIndex(role => role.id === roleId);
-    if (roleIndex === -1) return;
-    const role = roles[roleIndex];
-    // Check if all permissions in the group are already assigned to the role
-    const permissionIds = group.permissions.map(p => p.id);
-    const allAssigned = permissionIds.every(id => role.permissions.includes(id) || role.permissions.includes('all'));
-    let updatedPermissions: string[];
-    if (allAssigned) {
-      // Remove all permissions in the group
-      if (role.permissions.includes('all')) {
-        // If the role has 'all' permission, we need to add all other permissions except these
-        const allPermissionIds = getAllPermissionIds();
-        const groupPermissionIds = new Set(permissionIds);
-        updatedPermissions = allPermissionIds.filter(id => !groupPermissionIds.has(id) && id !== 'all');
-      } else {
-        // Normal removal
-        updatedPermissions = role.permissions.filter(id => !permissionIds.includes(id));
-      }
-    } else {
-      // Add all permissions in the group
-      if (role.permissions.includes('all')) {
-        // If the role has 'all' permission, keep it as is
-        updatedPermissions = role.permissions;
-      } else {
-        // Add all permissions from the group that aren't already included
-        updatedPermissions = [...new Set([...role.permissions, ...permissionIds])];
-      }
-    }
-    const updatedRole = {
-      ...role,
-      permissions: updatedPermissions
-    };
-    const updatedRoles = [...roles];
-    updatedRoles[roleIndex] = updatedRole;
-    updateRole(updatedRole);
-    setPendingChanges(true);
-  };
-  // Calculate group permission status for a role
-  const getGroupPermissionStatus = (groupId: string, roleId: string) => {
-    const group = permissionGroups.find(g => g.id === groupId);
-    if (!group) return {
-      hasAll: false,
-      hasPartial: false,
-      count: 0
-    };
-    const role = roles.find(role => role.id === roleId);
-    if (!role) return {
-      hasAll: false,
-      hasPartial: false,
-      count: 0
-    };
-    // If role has 'all' permission, it has all permissions
-    if (role.permissions.includes('all')) {
-      return {
-        hasAll: true,
-        hasPartial: false,
-        count: group.permissions.length
-      };
-    }
-    const permissionIds = group.permissions.map(p => p.id);
-    const assignedCount = permissionIds.filter(id => role.permissions.includes(id)).length;
-    return {
-      hasAll: assignedCount === permissionIds.length && permissionIds.length > 0,
-      hasPartial: assignedCount > 0 && assignedCount < permissionIds.length,
-      count: assignedCount
-    };
-  };
+  // Note: togglePermissionGroup function removed as it's not used in the current implementation
+  // Note: getGroupPermissionStatus function removed as it's not used in the current implementation
   // Toggle expansion of a permission group
   const toggleGroupExpansion = (groupId: string) => {
     setExpandedGroups(prev => ({
@@ -219,21 +141,38 @@ const PermissionMatrix = () => {
     }));
   };
   // Save changes
-  const saveChanges = () => {
+  const saveChanges = async () => {
     try {
-      // In a real app, you would save changes to the server here
-      // For now, we'll just update the original roles reference
+      // Save to server
+      const { apiService } = await import('../../services/ApiService');
+      
+      for (const role of roles) {
+        const response = await apiService.post('/permissions/save-permissions', {
+          role: role.id,
+          permissions: role.permissions
+        });
+        
+        if (!(response as any).success) {
+          throw new Error((response as any).message || 'Failed to save permissions');
+        }
+      }
+      
+      // Update original roles reference
       setOriginalRoles([...roles]);
       setPendingChanges(false);
-      // Show success message
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
-      showNotification({
-        message: 'Đã lưu thay đổi phân quyền thành công',
-        type: 'success',
-        duration: 3000
-      });
-      toast.success('Đã lưu thay đổi phân quyền thành công');
+      
+        // Show success message
+        showNotification({
+          message: 'Đã lưu thay đổi phân quyền thành công',
+          type: 'success',
+          duration: 2000
+        });
+        toast.success('Đã lưu thay đổi phân quyền thành công');
+        
+        // Reload permissions immediately
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
     } catch (error) {
       console.error('Lỗi khi lưu phân quyền:', error);
       showNotification({
@@ -354,7 +293,52 @@ const PermissionMatrix = () => {
                 <button className="mt-2 text-indigo-600 hover:text-indigo-800" onClick={() => setSearchQuery('')}>
                   Xóa tìm kiếm
                 </button>
-              </div> : filteredGroups.map(group => <PermissionGroup key={group.id} group={group} selectedRoleIds={selectedRoleIds} roleHasPermission={roleHasPermission} togglePermission={togglePermission} togglePermissionGroup={togglePermissionGroup} getGroupPermissionStatus={getGroupPermissionStatus} expanded={expandedGroups[group.id] || false} toggleExpansion={() => toggleGroupExpansion(group.id)} roles={roles} />)}
+              </div> : filteredGroups.map(group => (
+                <div key={group.id} className="border-b border-gray-200 last:border-b-0">
+                  <div className="p-4 bg-gray-50">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-medium text-gray-900">{group.name}</h4>
+                      <button
+                        onClick={() => toggleGroupExpansion(group.id)}
+                        className="text-gray-500 hover:text-gray-700"
+                      >
+                        {expandedGroups[group.id] ? '▼' : '▶'}
+                      </button>
+                    </div>
+                  </div>
+                  {expandedGroups[group.id] && (
+                    <div className="p-4 space-y-2">
+                      {group.permissions.map(permission => (
+                        <div key={permission.id} className="flex items-center justify-between py-2">
+                          <div className="flex-1">
+                            <div className="text-sm font-medium text-gray-900">{permission.name}</div>
+                            <div className="text-xs text-gray-500">{permission.description}</div>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            {selectedRoleIds.map(roleId => {
+                              const role = roles.find(r => r.id === roleId);
+                              if (!role) return null;
+                              return (
+                                <button
+                                  key={roleId}
+                                  onClick={() => togglePermission(permission.id, roleId)}
+                                  className={`w-8 h-8 rounded border-2 flex items-center justify-center ${
+                                    roleHasPermission(permission.id, roleId)
+                                      ? 'bg-green-500 border-green-500 text-white'
+                                      : 'border-gray-300 hover:border-gray-400'
+                                  }`}
+                                >
+                                  {roleHasPermission(permission.id, roleId) && <CheckIcon className="h-4 w-4" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
           </div>
         </div>}
 

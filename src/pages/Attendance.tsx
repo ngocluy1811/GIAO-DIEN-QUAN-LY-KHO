@@ -8,6 +8,7 @@ import { apiService } from '../services/ApiService';
 
 type AttendanceRecord = {
   id: number;
+  userId: number;
   employeeId: string;
   employeeName: string;
   department: string;
@@ -26,23 +27,414 @@ const Attendance: React.FC = () => {
   const { currentUser } = useUser();
   const { hasPermission } = usePermission();
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  // Remove unused loading state
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
+  const [showCheckOutModal, setShowCheckOutModal] = useState(false);
+  const [showEmployeeSelectionModal, setShowEmployeeSelectionModal] = useState(false);
+  const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set());
+  const [bulkActionType, setBulkActionType] = useState<'checkin' | 'checkout' | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+
+  // Load employees from API
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const response = await apiService.get('/employee') as any;
+        if (response.success && response.data) {
+          setEmployees(response.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch employees:', error);
+      }
+    };
+
+    fetchEmployees();
+  }, []);
 
   // Load data from API
   useEffect(() => {
     const fetchAttendanceData = async () => {
       try {
-        const response = await apiService.getAttendance();
-        setRecords(response as AttendanceRecord[]);
+        setLoading(true);
+        const response = await apiService.get('/attendance/records') as any;
+        if (response.success && response.data) {
+          // Map API data to frontend format
+          const mappedRecords = response.data.map((record: any) => ({
+            id: record.Id,
+            userId: record.UserId,
+            employeeId: record.EmployeeId || record.employeeId || '',
+            employeeName: record.EmployeeName || record.employeeName || 'N/A',
+            department: record.Department || record.department || 'N/A',
+            position: record.Position || record.position || 'N/A',
+            date: record.Date || record.date || '',
+            checkIn: record.CheckIn || record.checkIn || '',
+            checkOut: record.CheckOut || record.checkOut || '',
+            status: record.Status || record.status || 'present',
+            overtime: record.Overtime || record.overtime || 0,
+            overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+            overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+            notes: record.Notes || record.notes || ''
+          }));
+          setRecords(mappedRecords);
+        } else {
+          toast.error('Không thể tải dữ liệu chấm công');
+          setRecords([]);
+        }
       } catch (error) {
         console.error('Failed to fetch attendance data:', error);
-        toast.error('Không thể tải dữ liệu chấm công');
+        toast.error('Lỗi khi tải dữ liệu chấm công');
         setRecords([]);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchAttendanceData();
   }, []);
+
+  // Handle employee selection
+  const handleEmployeeSelection = (employeeId: string, checked: boolean) => {
+    setSelectedEmployees(prev => {
+      const newSet = new Set(prev);
+      if (checked) {
+        newSet.add(employeeId);
+      } else {
+        newSet.delete(employeeId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectAll = () => {
+    const allEmployeeIds = employees.map(emp => (emp.Id || emp.id).toString());
+    setSelectedEmployees(new Set(allEmployeeIds));
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedEmployees(new Set());
+  };
+
+  // Handle opening employee selection modal
+  const handleOpenEmployeeSelection = (actionType: 'checkin' | 'checkout') => {
+    setBulkActionType(actionType);
+    setShowEmployeeSelectionModal(true);
+  };
+
+  // Handle confirming bulk action after employee selection
+  const handleConfirmBulkAction = async () => {
+    if (bulkActionType === 'checkin') {
+      await handleBulkCheckIn();
+    } else if (bulkActionType === 'checkout') {
+      await handleBulkCheckOut();
+    }
+    setShowEmployeeSelectionModal(false);
+    setBulkActionType(null);
+  };
+
+  // Pagination logic
+  const totalPages = Math.ceil(records.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentRecords = records.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  // Bulk check in/out functions
+  const handleBulkCheckIn = async () => {
+    if (selectedEmployees.size === 0) {
+      toast.error('Vui lòng chọn ít nhất một nhân viên');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const currentTime = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const employeeId of selectedEmployees) {
+        try {
+          // Check if employee already checked in today
+          const existingRecord = records.find(record => 
+            record.userId?.toString() === employeeId && 
+            record.checkIn && 
+            record.checkIn !== ''
+          );
+          
+          if (existingRecord) {
+            const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
+            const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
+            toast.warning(`${employeeName}: Đã chấm công vào hôm nay`);
+            errorCount++;
+            continue;
+          }
+
+          const response = await apiService.post('/attendance/check-in', {
+            userId: parseInt(employeeId),
+            checkInTime: currentTime,
+            date: new Date().toISOString().split('T')[0]
+          });
+
+          if ((response as any).success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error: any) {
+          console.error(`Error checking in employee ${employeeId}:`, error);
+          
+          // Extract error message from API response
+          let errorMessage = 'Lỗi không xác định';
+          if (error.response?.data?.message) {
+            errorMessage = error.response.data.message;
+          } else if (error.message) {
+            errorMessage = error.message;
+          }
+          
+          // Show specific error message for this employee
+          const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
+          const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
+          
+          // Only show warning toast, don't count as error for duplicate check-in
+          if (errorMessage.includes('đã chấm công')) {
+            toast.warning(`${employeeName}: ${errorMessage}`);
+          } else {
+            toast.error(`${employeeName}: ${errorMessage}`);
+          }
+          errorCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`✅ Đã chấm công vào thành công cho ${successCount} nhân viên`);
+        // Reload data
+        const response = await apiService.get('/attendance/records') as any;
+        if (response.success && response.data) {
+          const mappedRecords = response.data.map((record: any) => ({
+            id: record.Id,
+            userId: record.UserId,
+            employeeId: record.EmployeeId || record.employeeId || '',
+            employeeName: record.EmployeeName || record.employeeName || 'N/A',
+            department: record.Department || record.department || 'N/A',
+            position: record.Position || record.position || 'N/A',
+            date: record.Date || record.date || '',
+            checkIn: record.CheckIn || record.checkIn || '',
+            checkOut: record.CheckOut || record.checkOut || '',
+            status: record.Status || record.status || 'present',
+            overtime: record.Overtime || record.overtime || 0,
+            overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+            overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+            notes: record.Notes || record.notes || ''
+          }));
+          setRecords(mappedRecords);
+        }
+      }
+      if (errorCount > 0) {
+        toast.info(`ℹ️ ${errorCount} nhân viên không thể chấm công vào (đã chấm công hoặc có lỗi)`);
+      }
+    } catch (error) {
+      console.error('Error in bulk check in:', error);
+      toast.error('Có lỗi xảy ra khi chấm công vào');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBulkCheckOut = async () => {
+    if (selectedEmployees.size === 0) {
+      toast.error('Vui lòng chọn ít nhất một nhân viên');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const currentTime = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const employeeId of selectedEmployees) {
+        try {
+          // Check if employee already checked out today
+          const existingRecord = records.find(record => 
+            record.userId?.toString() === employeeId && 
+            record.checkOut && 
+            record.checkOut !== ''
+          );
+          
+          if (existingRecord) {
+            const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
+            const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
+            toast.warning(`${employeeName}: Đã chấm công ra hôm nay`);
+            errorCount++;
+            continue;
+          }
+
+          // Check if employee has checked in today
+          const checkInRecord = records.find(record => 
+            record.userId?.toString() === employeeId && 
+            record.checkIn && 
+            record.checkIn !== ''
+          );
+          
+          if (!checkInRecord) {
+            const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
+            const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
+            toast.warning(`${employeeName}: Chưa chấm công vào hôm nay`);
+            errorCount++;
+            continue;
+          }
+
+          const response = await apiService.post('/attendance/check-out', {
+            userId: parseInt(employeeId),
+            checkOutTime: currentTime,
+            date: new Date().toISOString().split('T')[0]
+          });
+
+          if ((response as any).success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error: any) {
+          console.error(`Error checking out employee ${employeeId}:`, error);
+          
+          // Extract error message from API response
+          let errorMessage = 'Lỗi không xác định';
+          if (error.response?.data?.message) {
+            errorMessage = error.response.data.message;
+          } else if (error.message) {
+            errorMessage = error.message;
+          }
+          
+          // Show specific error message for this employee
+          const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
+          const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
+          
+          // Only show warning toast, don't count as error for duplicate check-out
+          if (errorMessage.includes('đã chấm công') || errorMessage.includes('chưa chấm công')) {
+            toast.warning(`${employeeName}: ${errorMessage}`);
+          } else {
+            toast.error(`${employeeName}: ${errorMessage}`);
+          }
+          errorCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`✅ Đã chấm công ra thành công cho ${successCount} nhân viên`);
+        // Reload data
+        const response = await apiService.get('/attendance/records') as any;
+        if (response.success && response.data) {
+          const mappedRecords = response.data.map((record: any) => ({
+            id: record.Id,
+            userId: record.UserId,
+            employeeId: record.EmployeeId || record.employeeId || '',
+            employeeName: record.EmployeeName || record.employeeName || 'N/A',
+            department: record.Department || record.department || 'N/A',
+            position: record.Position || record.position || 'N/A',
+            date: record.Date || record.date || '',
+            checkIn: record.CheckIn || record.checkIn || '',
+            checkOut: record.CheckOut || record.checkOut || '',
+            status: record.Status || record.status || 'present',
+            overtime: record.Overtime || record.overtime || 0,
+            overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+            overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+            notes: record.Notes || record.notes || ''
+          }));
+          setRecords(mappedRecords);
+        }
+      }
+      if (errorCount > 0) {
+        toast.info(`ℹ️ ${errorCount} nhân viên không thể chấm công ra (chưa chấm công vào hoặc có lỗi)`);
+      }
+    } catch (error) {
+      console.error('Error in bulk check out:', error);
+      toast.error('Có lỗi xảy ra khi chấm công ra');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  // Handle check in
+  const handleCheckIn = async () => {
+    if (!currentUser) {
+      toast.error('Không tìm thấy thông tin người dùng');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const now = new Date();
+      const timeString = now.toTimeString().split(' ')[0].substring(0, 5);
+      
+      // Call API to check in
+      const response = await apiService.post('/attendance/check-in', {
+        employeeId: currentUser.id,
+        checkInTime: timeString,
+        date: now.toISOString().split('T')[0]
+      }) as any;
+
+      if (response.success) {
+        toast.success(`Chấm công vào lúc ${timeString} thành công!`);
+        setShowCheckInModal(false);
+        // Reload data
+        const fetchResponse = await apiService.get('/attendance/records') as any;
+        if (fetchResponse.success && fetchResponse.data) {
+          setRecords(fetchResponse.data);
+        }
+      } else {
+        toast.error('Lỗi khi chấm công vào');
+      }
+    } catch (error) {
+      console.error('Check in error:', error);
+      toast.error('Lỗi khi chấm công vào');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle check out
+  const handleCheckOut = async () => {
+    if (!currentUser) {
+      toast.error('Không tìm thấy thông tin người dùng');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const now = new Date();
+      const timeString = now.toTimeString().split(' ')[0].substring(0, 5);
+      
+      // Call API to check out
+      const response = await apiService.post('/attendance/check-out', {
+        employeeId: currentUser.id,
+        checkOutTime: timeString,
+        date: now.toISOString().split('T')[0]
+      }) as any;
+
+      if (response.success) {
+        toast.success(`Chấm công ra lúc ${timeString} thành công!`);
+        setShowCheckOutModal(false);
+        // Reload data
+        const fetchResponse = await apiService.get('/attendance/records') as any;
+        if (fetchResponse.success && fetchResponse.data) {
+          setRecords(fetchResponse.data);
+        }
+      } else {
+        toast.error('Lỗi khi chấm công ra');
+      }
+    } catch (error) {
+      console.error('Check out error:', error);
+      toast.error('Lỗi khi chấm công ra');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -64,13 +456,55 @@ const Attendance: React.FC = () => {
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Quản lý chấm công</h1>
-          <p className="mt-2 text-gray-600">Theo dõi và quản lý chấm công nhân viên</p>
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Quản lý chấm công</h1>
+              <p className="mt-2 text-gray-600">Theo dõi và quản lý chấm công nhân viên</p>
+            </div>
+            <div className="flex space-x-3">
+              <button
+                onClick={() => handleOpenEmployeeSelection('checkin')}
+                disabled={loading}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 flex items-center space-x-2"
+                title="Chọn nhân viên để chấm công vào"
+              >
+                <ClockIcon className="h-5 w-5" />
+                <span>Chấm công vào</span>
+              </button>
+              <button
+                onClick={() => handleOpenEmployeeSelection('checkout')}
+                disabled={loading}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center space-x-2"
+                title="Chọn nhân viên để chấm công ra"
+              >
+                <ClockIcon className="h-5 w-5" />
+                <span>Chấm công ra</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">Bản ghi chấm công</h3>
           <p className="text-gray-600">Tổng cộng: {records.length} bản ghi</p>
+          
+          {/* Hướng dẫn sử dụng */}
+          {selectedEmployees.size === 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+              <div className="flex items-center">
+                <div className="flex-shrink-0">
+                  <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-blue-700">
+                    <strong>Hướng dẫn:</strong> Chọn nhân viên bằng checkbox ở cột đầu tiên, sau đó sử dụng các nút "Chấm công vào/ra" ở trên để thực hiện hành động hàng loạt.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           
           {records.length === 0 ? (
             <div className="text-center py-8">
@@ -82,6 +516,20 @@ const Attendance: React.FC = () => {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <input
+                        type="checkbox"
+                        checked={selectedEmployees.size === employees.length && employees.length > 0}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            handleSelectAll();
+                          } else {
+                            handleDeselectAll();
+                          }
+                        }}
+                        className="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                      />
+                    </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Nhân viên
                     </th>
@@ -103,8 +551,16 @@ const Attendance: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {records.map((record) => (
-                    <tr key={record.id} className="hover:bg-gray-50">
+                  {currentRecords.map((record, index) => (
+                    <tr key={`${record.id}-${record.userId}-${index}`} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <input
+                          type="checkbox"
+                          checked={selectedEmployees.has(record.userId?.toString() || '')}
+                          onChange={(e) => handleEmployeeSelection(record.userId?.toString() || '', e.target.checked)}
+                          className="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                        />
+                      </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                         <div>
                           <div className="text-sm font-medium text-gray-900">{record.employeeName}</div>
@@ -136,8 +592,169 @@ const Attendance: React.FC = () => {
             </table>
           </div>
           )}
+
+          {/* Pagination */}
+          {records.length > 0 && totalPages > 1 && (
+            <div className="flex items-center justify-between mt-6">
+              <div className="text-sm text-gray-700">
+                Hiển thị {startIndex + 1} đến {Math.min(endIndex, records.length)} trong tổng số {records.length} bản ghi
+              </div>
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Trước
+                </button>
+                
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => handlePageChange(page)}
+                    className={`px-3 py-1 text-sm border rounded-md ${
+                      currentPage === page
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'border-gray-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+                
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Sau
+                </button>
+              </div>
+          </div>
+          )}
             </div>
                 </div>
+
+        {/* Check In Modal */}
+        {showCheckInModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Chấm công vào</h3>
+              <p className="text-gray-600 mb-6">Xác nhận chấm công vào làm?</p>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={() => setShowCheckInModal(false)}
+                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Hủy
+                </button>
+                <button
+                  onClick={handleCheckIn}
+                  disabled={loading}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                >
+                  {loading ? 'Đang xử lý...' : 'Xác nhận'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Check Out Modal */}
+        {showCheckOutModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Chấm công ra</h3>
+              <p className="text-gray-600 mb-6">Xác nhận chấm công ra về?</p>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={() => setShowCheckOutModal(false)}
+                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Hủy
+                </button>
+                <button
+                  onClick={handleCheckOut}
+                  disabled={loading}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {loading ? 'Đang xử lý...' : 'Xác nhận'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Employee Selection Modal */}
+        {showEmployeeSelectionModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-96 max-h-[80vh] overflow-y-auto">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">
+                Chọn nhân viên để {bulkActionType === 'checkin' ? 'chấm công vào' : 'chấm công ra'}
+              </h3>
+              
+              <div className="mb-4">
+                <div className="flex gap-2 mb-3">
+                  <button
+                    onClick={handleSelectAll}
+                    className="bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-1 rounded text-sm"
+                  >
+                    Chọn tất cả
+                  </button>
+                  <button
+                    onClick={handleDeselectAll}
+                    className="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded text-sm"
+                  >
+                    Bỏ chọn tất cả
+                  </button>
+                </div>
+                <p className="text-sm text-gray-600">
+                  Đã chọn: {selectedEmployees.size}/{employees.length} nhân viên
+                </p>
+              </div>
+
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {employees.map((employee) => (
+                  <label key={employee.Id || employee.id} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                    <input
+                      type="checkbox"
+                      checked={selectedEmployees.has((employee.Id || employee.id).toString())}
+                      onChange={(e) => handleEmployeeSelection((employee.Id || employee.id).toString(), e.target.checked)}
+                      className="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                    />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium text-gray-900">
+                        {employee.Name || employee.name || 'N/A'}
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {employee.Department || employee.department || 'N/A'} - {employee.Position || employee.position || 'N/A'}
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  onClick={() => {
+                    setShowEmployeeSelectionModal(false);
+                    setBulkActionType(null);
+                  }}
+                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Hủy
+                </button>
+                <button
+                  onClick={handleConfirmBulkAction}
+                  disabled={loading || selectedEmployees.size === 0}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                >
+                  {loading ? 'Đang xử lý...' : `Xác nhận ${bulkActionType === 'checkin' ? 'chấm công vào' : 'chấm công ra'}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
                 </div>
   );
 };

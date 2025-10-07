@@ -57,7 +57,6 @@ export const UserProvider = ({
         const user = JSON.parse(userData);
         setCurrentUser(user);
         setRole(user.role);
-        console.log('✅ UserContext: User restored from localStorage');
       } catch (error) {
         console.error('❌ UserContext: Error parsing user data:', error);
         localStorage.removeItem('token');
@@ -70,23 +69,19 @@ export const UserProvider = ({
   }, []);
 
   const login = async (credentials: { username: string; password: string }): Promise<boolean> => {
-    console.log('🚀 UserContext: Starting login process');
-    console.log('🔐 UserContext: Credentials:', { username: credentials.username, password: '***' });
     setIsLoading(true);
     try {
-      console.log('📞 UserContext: Calling apiService.login');
       const response = await apiService.login(credentials);
-      console.log('📥 UserContext: Received response:', response);
       
       // Check if response has success property and is successful
-      if (!response || (response as any).success === false) {
-        console.error('❌ UserContext: Login failed:', (response as any)?.message || 'Unknown error');
+      if (!response || !(response as any).success) {
+        // console.error('❌ UserContext: Login failed:', (response as any)?.message || 'Unknown error');
         return false; // Return false for failed login
       }
       
       // Check if response has required properties
       if (!response.token || !response.user) {
-        console.error('❌ UserContext: Invalid response structure:', response);
+        // console.error('❌ UserContext: Invalid response structure:', response);
         return false; // Return false instead of throwing error
       }
       
@@ -98,27 +93,23 @@ export const UserProvider = ({
         role: response.user.role,
         fullName: response.user.fullName,
         email: response.user.email,
-        department: (response.user as any).departmentName || response.user.department || '',
+        department: response.user.departmentName || (response.user as any).department || '',
         isActive: true
       };
-      
-      console.log('👤 UserContext: User data:', userData);
       
       setCurrentUser(userData);
       setRole(response.user.role);
       
       // Save user data to localStorage
       localStorage.setItem('userData', JSON.stringify(userData));
-      
-      console.log('✅ UserContext: Login successful!');
       return true;
     } catch (error) {
-      console.error('❌ UserContext: Login failed:', error);
-      console.error('❌ UserContext: Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-        name: error instanceof Error ? error.name : 'Unknown'
-      });
+      // console.error('❌ UserContext: Login failed:', error);
+      // console.error('❌ UserContext: Error details:', {
+      //   message: error instanceof Error ? error.message : 'Unknown error',
+      //   stack: error instanceof Error ? error.stack : undefined,
+      //   name: error instanceof Error ? error.name : 'Unknown'
+      // });
       return false;
     } finally {
       setIsLoading(false);
@@ -126,7 +117,6 @@ export const UserProvider = ({
   };
 
   const logout = () => {
-    console.log('🚪 UserContext: Logging out user');
     apiService.clearToken();
     setCurrentUser(null);
     setRole(null);

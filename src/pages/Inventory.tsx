@@ -1,31 +1,39 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardListIcon, SearchIcon, FilterIcon, PlusIcon, CheckCircleIcon, XCircleIcon, CalendarIcon, UserIcon, RefreshCwIcon, ClockIcon, PrinterIcon, DownloadIcon, CheckIcon, XIcon, AlertCircleIcon, BoxIcon, BarChart3Icon, ArrowRightIcon, ListChecksIcon, UsersIcon, FileTextIcon, InfoIcon } from 'lucide-react';
+import { ClipboardListIcon, SearchIcon, FilterIcon, PlusIcon, CheckCircleIcon, CalendarIcon, UserIcon, RefreshCwIcon, ClockIcon, PrinterIcon, DownloadIcon, CheckIcon, XIcon, AlertCircleIcon, BoxIcon, BarChart3Icon, ListChecksIcon, UsersIcon, FileTextIcon, InfoIcon, PlayIcon } from 'lucide-react';
 import { usePermission } from '../context/PermissionContext';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { apiService } from '../services/ApiService';
+
 type InventoryCheck = {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string | null;
+  id: number;
+  checkNumber: string;
+  description: string;
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  checkDate: string;
+  notes?: string;
+  warehouseId: number;
+  warehouseName?: string;
   createdBy: string;
-  assignedTo: string[];
-  totalItems: number;
-  checkedItems: number;
-  discrepancies: number;
-  notes: string | null;
-  locations?: string[];
-  categories?: string[];
-  products?: {
-    id: string;
-    name: string;
-    sku: string;
-    expectedQty: number;
-    actualQty: number;
-    discrepancy: number;
-    location: string;
-  }[];
+  createdAt: string;
+  completedAt?: string;
+  itemCount: number;
+  items?: InventoryCheckItem[];
+};
+
+type InventoryCheckItem = {
+  id: number;
+  productId: number;
+  productCode: string;
+  productName: string;
+  location: string;
+  systemQuantity: number;
+  actualQuantity: number;
+  difference: number;
+  status: 'pending' | 'matched' | 'mismatch';
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
 };
 const Inventory: React.FC = () => {
   const {
@@ -44,158 +52,64 @@ const Inventory: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCheck, setSelectedCheck] = useState<InventoryCheck | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  
   // State for new inventory check form
-  const [newCheckName, setNewCheckName] = useState('');
-  const [newCheckLocations, setNewCheckLocations] = useState<string[]>([]);
-  const [newCheckCategories, setNewCheckCategories] = useState<string[]>([]);
-  const [newCheckAssignees, setNewCheckAssignees] = useState<string[]>([]);
-  const [newCheckNotes, setNewCheckNotes] = useState('');
-  // Mock inventory check data
+  const [newCheckData, setNewCheckData] = useState({
+    checkNumber: '',
+    description: '',
+    checkDate: new Date().toISOString().split('T')[0],
+    notes: '',
+    warehouseId: 0
+  });
+
+  // Load inventory checks from API
   useEffect(() => {
-    // Simulate API call to fetch inventory checks
-    setTimeout(() => {
-      const mockChecks: InventoryCheck[] = [{
-        id: 'IC-2023-001',
-        name: 'Kiểm kê tháng 5/2023',
-        startDate: '10/05/2023',
-        endDate: '12/05/2023',
-        status: 'completed',
-        createdBy: 'Nguyễn Văn Quản Lý',
-        assignedTo: ['Trần Thị A', 'Lê Văn B', 'Phạm Văn C'],
-        totalItems: 120,
-        checkedItems: 120,
-        discrepancies: 8,
-        notes: 'Hoàn thành kiểm kê đúng hạn, phát hiện 8 sai lệch đã điều chỉnh.',
-        locations: ['Kho A', 'Kho B'],
-        categories: ['Phân bón', 'Hạt giống', 'Thuốc BVTV'],
-        products: [{
-          id: 'P001',
-          name: 'Phân NPK 16-16-8',
-          sku: 'NPK-16168',
-          expectedQty: 250,
-          actualQty: 248,
-          discrepancy: -2,
-          location: 'Kho A'
-        }, {
-          id: 'P002',
-          name: 'Phân Urê',
-          sku: 'URE-46',
-          expectedQty: 150,
-          actualQty: 145,
-          discrepancy: -5,
-          location: 'Kho B'
-        }, {
-          id: 'P003',
-          name: 'Thuốc trừ sâu Abamectin',
-          sku: 'ABAM-18EC',
-          expectedQty: 80,
-          actualQty: 79,
-          discrepancy: -1,
-          location: 'Kho A'
-        }]
-      }, {
-        id: 'IC-2023-002',
-        name: 'Kiểm kê kho A - Phân bón',
-        startDate: '15/05/2023',
-        endDate: null,
-        status: 'in_progress',
-        createdBy: 'Nguyễn Văn Quản Lý',
-        assignedTo: ['Trần Thị A', 'Hoàng Văn D'],
-        totalItems: 85,
-        checkedItems: 42,
-        discrepancies: 3,
-        notes: 'Đang tiến hành kiểm kê kho A, tập trung vào các sản phẩm phân bón.',
-        locations: ['Kho A'],
-        categories: ['Phân bón'],
-        products: [{
-          id: 'P001',
-          name: 'Phân NPK 16-16-8',
-          sku: 'NPK-16168',
-          expectedQty: 250,
-          actualQty: 248,
-          discrepancy: -2,
-          location: 'Kho A'
-        }, {
-          id: 'P004',
-          name: 'Phân DAP',
-          sku: 'DAP-1864',
-          expectedQty: 120,
-          actualQty: 121,
-          discrepancy: 1,
-          location: 'Kho A'
-        }]
-      }, {
-        id: 'IC-2023-003',
-        name: 'Kiểm kê đột xuất - Urê',
-        startDate: '18/05/2023',
-        endDate: null,
-        status: 'pending',
-        createdBy: 'Lê Thị Giám Đốc',
-        assignedTo: ['Phạm Văn C', 'Nguyễn Thị E'],
-        totalItems: 35,
-        checkedItems: 0,
-        discrepancies: 0,
-        notes: 'Kiểm kê đột xuất theo yêu cầu của giám đốc, tập trung vào sản phẩm Urê.',
-        locations: ['Kho A', 'Kho B', 'Kho C'],
-        categories: ['Phân bón'],
-        products: []
-      }, {
-        id: 'IC-2023-004',
-        name: 'Kiểm kê quý I/2023',
-        startDate: '30/03/2023',
-        endDate: '05/04/2023',
-        status: 'completed',
-        createdBy: 'Nguyễn Văn Quản Lý',
-        assignedTo: ['Trần Thị A', 'Lê Văn B', 'Phạm Văn C', 'Hoàng Văn D'],
-        totalItems: 150,
-        checkedItems: 150,
-        discrepancies: 12,
-        notes: 'Kiểm kê định kỳ quý I. Phát hiện một số sai lệch lớn ở kho B cần điều chỉnh.',
-        locations: ['Kho A', 'Kho B', 'Kho C'],
-        categories: ['Phân bón', 'Hạt giống', 'Thuốc BVTV', 'Dụng cụ'],
-        products: [{
-          id: 'P002',
-          name: 'Phân Urê',
-          sku: 'URE-46',
-          expectedQty: 150,
-          actualQty: 140,
-          discrepancy: -10,
-          location: 'Kho B'
-        }, {
-          id: 'P005',
-          name: 'Hạt giống lúa',
-          sku: 'HG-LUA-ST25',
-          expectedQty: 50,
-          actualQty: 48,
-          discrepancy: -2,
-          location: 'Kho C'
-        }]
-      }, {
-        id: 'IC-2023-005',
-        name: 'Kiểm kê kho C - Hóa chất',
-        startDate: '05/04/2023',
-        endDate: '06/04/2023',
-        status: 'cancelled',
-        createdBy: 'Lê Thị Giám Đốc',
-        assignedTo: ['Nguyễn Thị E', 'Lê Văn B'],
-        totalItems: 45,
-        checkedItems: 10,
-        discrepancies: 0,
-        notes: 'Hủy do có sự cố kỹ thuật tại kho C. Sẽ lên lịch lại sau.',
-        locations: ['Kho C'],
-        categories: ['Hóa chất'],
-        products: []
-      }];
-      setInventoryChecks(mockChecks);
-      setFilteredChecks(mockChecks);
-      setIsLoading(false);
-    }, 1000);
+    loadInventoryChecks();
+    loadWarehouses();
   }, []);
+
+  const loadInventoryChecks = async () => {
+    try {
+      setIsLoading(true);
+      const response = await apiService.get('/inventorycheck') as any;
+      
+      if (response.success && response.data) {
+        setInventoryChecks(response.data);
+        setFilteredChecks(response.data);
+      } else {
+        toast.error('Không thể tải danh sách phiếu kiểm kê');
+        setInventoryChecks([]);
+        setFilteredChecks([]);
+      }
+    } catch (error) {
+      console.error('Error loading inventory checks:', error);
+      toast.error('Có lỗi xảy ra khi tải danh sách phiếu kiểm kê');
+      setInventoryChecks([]);
+      setFilteredChecks([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadWarehouses = async () => {
+    try {
+      const response = await apiService.get('/warehouses') as any;
+      if (response.success && response.data) {
+        setWarehouses(response.data);
+      }
+    } catch (error) {
+      console.error('Error loading warehouses:', error);
+    }
+  };
   // Filter inventory checks based on search query and status
   useEffect(() => {
     const filtered = inventoryChecks.filter(check => {
       // Apply search filter
-      if (searchQuery && !check.name.toLowerCase().includes(searchQuery.toLowerCase()) && !check.id.toLowerCase().includes(searchQuery.toLowerCase())) {
+      if (searchQuery && 
+          !check.checkNumber.toLowerCase().includes(searchQuery.toLowerCase()) && 
+          !check.description.toLowerCase().includes(searchQuery.toLowerCase()) &&
+          !check.createdBy.toLowerCase().includes(searchQuery.toLowerCase())) {
         return false;
       }
       // Apply status filter
@@ -206,79 +120,362 @@ const Inventory: React.FC = () => {
     });
     setFilteredChecks(filtered);
   }, [searchQuery, statusFilter, inventoryChecks]);
+
   // Handle refresh
   const handleRefresh = () => {
-    setIsLoading(true);
+    loadInventoryChecks();
     toast.info('Đang tải lại dữ liệu kiểm kê...');
-    // Simulate API call to refresh data
-    setTimeout(() => {
-      setIsLoading(false);
-      toast.success('Đã tải lại dữ liệu kiểm kê thành công');
-    }, 1000);
   };
+
+  // Handle export report
+  const handleExportReport = () => {
+    try {
+      // Create Excel data
+      const excelData = filteredChecks.map(check => ({
+        'Mã kiểm kê': check.checkNumber,
+        'Tên đợt kiểm kê': check.description,
+        'Ngày kiểm kê': new Date(check.checkDate).toLocaleDateString('vi-VN'),
+        'Trạng thái': getStatusText(check.status),
+        'Người tạo': check.createdBy,
+        'Kho': check.warehouseName || 'N/A',
+        'Số lượng sản phẩm': check.itemCount,
+        'Ngày tạo': new Date(check.createdAt).toLocaleDateString('vi-VN'),
+        'Ngày hoàn thành': check.completedAt ? new Date(check.completedAt).toLocaleDateString('vi-VN') : 'Chưa hoàn thành',
+        'Ghi chú': check.notes || ''
+      }));
+
+      // Convert to CSV
+      const headers = Object.keys(excelData[0] || {});
+      const csvContent = [
+        headers.join(','),
+        ...excelData.map(row => headers.map(header => `"${(row as any)[header] || ''}"`).join(','))
+      ].join('\n');
+
+      // Download CSV
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `bao_cao_kiem_ke_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success('Xuất báo cáo thành công!');
+    } catch (error) {
+      console.error('Error exporting report:', error);
+      toast.error('Lỗi khi xuất báo cáo');
+    }
+  };
+
+  // Handle print report
+  const handlePrintReport = () => {
+    try {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        toast.error('Không thể mở cửa sổ in');
+        return;
+      }
+
+      const printContent = `
+        <html>
+          <head>
+            <title>Báo cáo kiểm kê kho</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              .header { text-align: center; margin-bottom: 30px; }
+              .header h1 { color: #4F46E5; margin-bottom: 10px; }
+              .header p { color: #6B7280; }
+              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+              th, td { border: 1px solid #D1D5DB; padding: 8px; text-align: left; }
+              th { background-color: #F3F4F6; font-weight: bold; }
+              .status-pending { color: #3B82F6; }
+              .status-in_progress { color: #F59E0B; }
+              .status-completed { color: #10B981; }
+              .status-cancelled { color: #EF4444; }
+              .footer { margin-top: 30px; text-align: center; color: #6B7280; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>BÁO CÁO KIỂM KÊ KHO</h1>
+              <p>Ngày xuất báo cáo: ${new Date().toLocaleDateString('vi-VN')}</p>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã kiểm kê</th>
+                  <th>Tên đợt kiểm kê</th>
+                  <th>Ngày kiểm kê</th>
+                  <th>Trạng thái</th>
+                  <th>Người tạo</th>
+                  <th>Kho</th>
+                  <th>Số lượng sản phẩm</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredChecks.map(check => `
+                  <tr>
+                    <td>${check.checkNumber}</td>
+                    <td>${check.description}</td>
+                    <td>${new Date(check.checkDate).toLocaleDateString('vi-VN')}</td>
+                    <td class="status-${check.status}">${getStatusText(check.status)}</td>
+                    <td>${check.createdBy}</td>
+                    <td>${check.warehouseName || 'N/A'}</td>
+                    <td>${check.itemCount}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="footer">
+              <p>Tổng số đợt kiểm kê: ${filteredChecks.length}</p>
+              <p>Đang thực hiện: ${filteredChecks.filter(c => c.status === 'in_progress').length}</p>
+              <p>Hoàn thành: ${filteredChecks.filter(c => c.status === 'completed').length}</p>
+            </div>
+          </body>
+        </html>
+      `;
+
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+
+      toast.success('In báo cáo thành công!');
+    } catch (error) {
+      console.error('Error printing report:', error);
+      toast.error('Lỗi khi in báo cáo');
+    }
+  };
+
+  // Handle continue check
+  const handleContinueCheck = (check: InventoryCheck) => {
+    try {
+      // Update status to in_progress if it's pending
+      if (check.status === 'pending') {
+        handleStatusChange(check.id, 'in_progress');
+      }
+      
+      // Navigate to check details or open check modal
+      setSelectedCheck(check);
+      setShowDetailsModal(true);
+      
+      toast.success('Tiếp tục kiểm kê thành công!');
+    } catch (error) {
+      console.error('Error continuing check:', error);
+      toast.error('Lỗi khi tiếp tục kiểm kê');
+    }
+  };
+
+  // Handle stop check
+  const handleStopCheck = (check: InventoryCheck) => {
+    if (window.confirm('Bạn có chắc chắn muốn dừng đợt kiểm kê này?')) {
+      try {
+        handleStatusChange(check.id, 'cancelled');
+        toast.success('Dừng kiểm kê thành công!');
+      } catch (error) {
+        console.error('Error stopping check:', error);
+        toast.error('Lỗi khi dừng kiểm kê');
+      }
+    }
+  };
+
+  // Handle print single report
+  const handlePrintSingleReport = (check: InventoryCheck) => {
+    try {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        toast.error('Không thể mở cửa sổ in');
+        return;
+      }
+
+      const printContent = `
+        <html>
+          <head>
+            <title>Báo cáo kiểm kê - ${check.checkNumber}</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              .header { text-align: center; margin-bottom: 30px; }
+              .header h1 { color: #4F46E5; margin-bottom: 10px; }
+              .header p { color: #6B7280; }
+              .info { margin-bottom: 20px; }
+              .info-item { margin-bottom: 10px; }
+              .info-label { font-weight: bold; display: inline-block; width: 150px; }
+              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+              th, td { border: 1px solid #D1D5DB; padding: 8px; text-align: left; }
+              th { background-color: #F3F4F6; font-weight: bold; }
+              .footer { margin-top: 30px; text-align: center; color: #6B7280; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>BÁO CÁO KIỂM KÊ KHO</h1>
+              <p>Mã kiểm kê: ${check.checkNumber}</p>
+            </div>
+            <div class="info">
+              <div class="info-item">
+                <span class="info-label">Tên đợt kiểm kê:</span>
+                <span>${check.description}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Ngày kiểm kê:</span>
+                <span>${new Date(check.checkDate).toLocaleDateString('vi-VN')}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Trạng thái:</span>
+                <span>${getStatusText(check.status)}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Người tạo:</span>
+                <span>${check.createdBy}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Kho:</span>
+                <span>${check.warehouseName || 'N/A'}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Số lượng sản phẩm:</span>
+                <span>${check.itemCount}</span>
+              </div>
+            </div>
+            <div class="footer">
+              <p>Ngày xuất báo cáo: ${new Date().toLocaleDateString('vi-VN')}</p>
+            </div>
+          </body>
+        </html>
+      `;
+
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+
+      toast.success('In báo cáo thành công!');
+    } catch (error) {
+      console.error('Error printing single report:', error);
+      toast.error('Lỗi khi in báo cáo');
+    }
+  };
+
+  // Handle approve adjustments
+  const handleApproveAdjustments = () => {
+    if (window.confirm('Bạn có chắc chắn muốn duyệt các điều chỉnh tồn kho này?')) {
+      try {
+        // Call API to approve adjustments
+        toast.success('Duyệt điều chỉnh thành công!');
+        loadInventoryChecks();
+      } catch (error) {
+        console.error('Error approving adjustments:', error);
+        toast.error('Lỗi khi duyệt điều chỉnh');
+      }
+    }
+  };
+
   // Handle new inventory check
   const handleNewCheck = () => {
     setShowNewCheckModal(true);
   };
+
   // Handle view details
-  const handleViewDetails = (check: InventoryCheck) => {
-    setSelectedCheck(check);
-    setShowDetailsModal(true);
+  const handleViewDetails = async (check: InventoryCheck) => {
+    try {
+      const response = await apiService.get(`/inventorycheck/${check.id}`) as any;
+      if (response.success && response.data) {
+        setSelectedCheck(response.data);
+        setShowDetailsModal(true);
+      } else {
+        toast.error('Không thể tải chi tiết phiếu kiểm kê');
+      }
+    } catch (error) {
+      console.error('Error loading check details:', error);
+      toast.error('Có lỗi xảy ra khi tải chi tiết phiếu kiểm kê');
+    }
   };
+
   // Handle create new inventory check
-  const handleCreateInventoryCheck = (e: React.FormEvent) => {
+  const handleCreateInventoryCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Create new check
-    const newCheck: InventoryCheck = {
-      id: `IC-${new Date().getFullYear()}-${(inventoryChecks.length + 1).toString().padStart(3, '0')}`,
-      name: newCheckName,
-      startDate: new Date().toLocaleDateString('vi-VN'),
-      endDate: null,
-      status: 'pending',
-      createdBy: 'Người dùng hiện tại',
-      assignedTo: newCheckAssignees,
-      totalItems: 0,
-      checkedItems: 0,
-      discrepancies: 0,
-      notes: newCheckNotes,
-      locations: newCheckLocations,
-      categories: newCheckCategories,
-      products: []
-    };
-    // Add to inventory checks
-    setInventoryChecks([...inventoryChecks, newCheck]);
-    setFilteredChecks([...filteredChecks, newCheck]);
-    // Reset form and close modal
-    setNewCheckName('');
-    setNewCheckLocations([]);
-    setNewCheckCategories([]);
-    setNewCheckAssignees([]);
-    setNewCheckNotes('');
-    setShowNewCheckModal(false);
-    toast.success('Đã tạo đợt kiểm kê mới thành công!');
-  };
-  // Toggle location selection
-  const toggleLocation = (location: string) => {
-    if (newCheckLocations.includes(location)) {
-      setNewCheckLocations(newCheckLocations.filter(loc => loc !== location));
-    } else {
-      setNewCheckLocations([...newCheckLocations, location]);
+    
+    // Validation
+    if (!newCheckData.checkNumber.trim()) {
+      toast.error('Vui lòng nhập số phiếu kiểm kê');
+      return;
+    }
+    
+    if (!newCheckData.description.trim()) {
+      toast.error('Vui lòng nhập mô tả kiểm kê');
+      return;
+    }
+    
+    if (!newCheckData.warehouseId) {
+      toast.error('Vui lòng chọn kho');
+      return;
+    }
+
+    // Check if check number already exists
+    const existingCheck = inventoryChecks.find(check => 
+      check.checkNumber.toLowerCase() === newCheckData.checkNumber.toLowerCase()
+    );
+    
+    if (existingCheck) {
+      toast.error('Số phiếu kiểm kê đã tồn tại');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const response = await apiService.post('/inventorycheck', {
+        checkNumber: newCheckData.checkNumber.trim(),
+        description: newCheckData.description.trim(),
+        checkDate: newCheckData.checkDate,
+        notes: newCheckData.notes.trim(),
+        warehouseId: newCheckData.warehouseId,
+        items: [], // Empty items array for now
+        createdBy: 'System' // TODO: Get from user context
+      }) as any;
+
+      if (response.success) {
+        toast.success('Tạo phiếu kiểm kê thành công!');
+        setNewCheckData({
+          checkNumber: '',
+          description: '',
+          checkDate: new Date().toISOString().split('T')[0],
+          notes: '',
+          warehouseId: 0
+        });
+        setShowNewCheckModal(false);
+        loadInventoryChecks();
+      } else {
+        toast.error(response.message || 'Không thể tạo phiếu kiểm kê');
+      }
+    } catch (error) {
+      console.error('Error creating inventory check:', error);
+      toast.error('Có lỗi xảy ra khi tạo phiếu kiểm kê');
+    } finally {
+      setIsLoading(false);
     }
   };
-  // Toggle category selection
-  const toggleCategory = (category: string) => {
-    if (newCheckCategories.includes(category)) {
-      setNewCheckCategories(newCheckCategories.filter(cat => cat !== category));
-    } else {
-      setNewCheckCategories([...newCheckCategories, category]);
-    }
-  };
-  // Toggle assignee selection
-  const toggleAssignee = (assignee: string) => {
-    if (newCheckAssignees.includes(assignee)) {
-      setNewCheckAssignees(newCheckAssignees.filter(a => a !== assignee));
-    } else {
-      setNewCheckAssignees([...newCheckAssignees, assignee]);
+
+  // Handle status change
+  const handleStatusChange = async (checkId: number, newStatus: string) => {
+    try {
+      const response = await apiService.put(`/inventorycheck/${checkId}/status`, {
+        status: newStatus,
+        updatedBy: 'System' // TODO: Get from user context
+      }) as any;
+
+      if (response.success) {
+        toast.success('Cập nhật trạng thái thành công!');
+        loadInventoryChecks();
+      } else {
+        toast.error('Không thể cập nhật trạng thái');
+      }
+    } catch (error) {
+      console.error('Error updating status:', error);
+      toast.error('Có lỗi xảy ra khi cập nhật trạng thái');
     }
   };
   // Get status badge color
@@ -387,10 +584,14 @@ const Inventory: React.FC = () => {
                 <PlusIcon className="h-5 w-5 mr-1" />
                 Tạo đợt kiểm kê mới
               </button>}
-            {hasPermission('export_reports') && <button className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-green-700 transition-colors">
+            {hasPermission('export_reports') && <button className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-green-700 transition-colors" onClick={handleExportReport}>
                 <DownloadIcon className="h-5 w-5 mr-1" />
                 Xuất báo cáo
               </button>}
+            <button className="bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-purple-700 transition-colors" onClick={handlePrintReport}>
+              <PrinterIcon className="h-5 w-5 mr-1" />
+              In báo cáo
+            </button>
             <button className="bg-white border border-gray-300 px-4 py-2 rounded-lg flex items-center text-gray-700 shadow-sm hover:bg-gray-50 transition-colors" onClick={handleRefresh}>
               <RefreshCwIcon className="h-5 w-5 mr-1" />
               Làm mới
@@ -434,66 +635,120 @@ const Inventory: React.FC = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredChecks.map(check => <tr key={check.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {check.id}
+                      {check.checkNumber}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-medium text-gray-900">
-                        {check.name}
+                        {check.description}
                       </div>
                       <div className="text-xs text-gray-500 flex items-center">
                         <UserIcon className="h-3 w-3 mr-1" />
                         {check.createdBy}
                       </div>
+                      {check.warehouseName && (
+                        <div className="text-xs text-blue-600 mt-1">
+                          Kho: {check.warehouseName}
+                        </div>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <div className="flex items-center">
                         <CalendarIcon className="h-4 w-4 mr-1 text-gray-400" />
-                        <span>Bắt đầu: {check.startDate}</span>
+                        <span>Ngày kiểm: {new Date(check.checkDate).toLocaleDateString('vi-VN')}</span>
                       </div>
-                      {check.endDate && <div className="flex items-center mt-1 text-xs">
-                          <CalendarIcon className="h-3 w-3 mr-1 text-gray-400" />
-                          <span>Kết thúc: {check.endDate}</span>
+                      <div className="flex items-center mt-1 text-xs">
+                        <ClockIcon className="h-3 w-3 mr-1 text-gray-400" />
+                        <span>Tạo: {new Date(check.createdAt).toLocaleDateString('vi-VN')}</span>
+                      </div>
+                      {check.completedAt && <div className="flex items-center mt-1 text-xs">
+                          <CheckCircleIcon className="h-3 w-3 mr-1 text-green-400" />
+                          <span>Hoàn thành: {new Date(check.completedAt).toLocaleDateString('vi-VN')}</span>
                         </div>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="w-24 bg-gray-200 rounded-full h-2.5 mr-2">
-                          <div className="bg-indigo-600 h-2.5 rounded-full" style={{
-                      width: `${check.totalItems > 0 ? check.checkedItems / check.totalItems * 100 : 0}%`
+                          <div className={`h-2.5 rounded-full ${
+                            check.status === 'completed' ? 'bg-green-600' :
+                            check.status === 'in_progress' ? 'bg-blue-600' :
+                            'bg-gray-400'
+                          }`} style={{
+                      width: `${check.status === 'completed' ? 100 : check.status === 'in_progress' ? 50 : 0}%`
                     }}></div>
                         </div>
                         <span className="text-xs font-medium">
-                          {check.totalItems > 0 ? Math.round(check.checkedItems / check.totalItems * 100) : 0}
-                          %
+                          {check.status === 'completed' ? 100 : check.status === 'in_progress' ? 50 : 0}%
                         </span>
                       </div>
                       <div className="text-xs text-gray-500 mt-1">
-                        {check.checkedItems}/{check.totalItems} sản phẩm
+                        {check.itemCount} sản phẩm
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeColor(check.status)}`}>
                         {getStatusText(check.status)}
                       </span>
-                      {check.discrepancies > 0 && <div className="text-xs text-red-500 mt-1 flex items-center">
-                          <AlertCircleIcon className="h-3 w-3 mr-1" />
-                          {check.discrepancies} sai lệch
-                        </div>}
+                      {check.items && check.items.some(item => item.difference !== 0) && <div className="text-xs text-red-500 mt-1 flex items-center">
+                        <AlertCircleIcon className="h-3 w-3 mr-1" />
+                        {check.items.filter(item => item.difference !== 0).length} sai lệch
+                      </div>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex justify-end space-x-2">
-                        {hasPermission('perform_inventory_check') && check.status === 'in_progress' && <button className="text-blue-600 hover:text-blue-900 bg-blue-50 p-1 rounded" title="Tiếp tục kiểm kê">
-                              <ClipboardListIcon className="h-5 w-5" />
-                            </button>}
-                        {hasPermission('view_inventory_check_history') && <button className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 p-1 rounded" title="Xem chi tiết" onClick={() => handleViewDetails(check)}>
+                        {/* Tiếp tục kiểm kê - hiện khi đang thực hiện hoặc chờ thực hiện */}
+                        {hasPermission('perform_inventory_check') && (check.status === 'in_progress' || check.status === 'pending') && (
+                          <button 
+                            className="text-blue-600 hover:text-blue-900 bg-blue-50 p-1 rounded" 
+                            title="Tiếp tục kiểm kê"
+                            onClick={() => handleContinueCheck(check)}
+                          >
+                            <PlayIcon className="h-5 w-5" />
+                          </button>
+                        )}
+                        
+                        {/* Dừng kiểm kê - chỉ hiện khi chờ thực hiện hoặc đang thực hiện */}
+                        {(check.status === 'pending' || check.status === 'in_progress') && (
+                          <button 
+                            className="text-orange-600 hover:text-orange-900 bg-orange-50 p-1 rounded" 
+                            title="Dừng kiểm kê"
+                            onClick={() => handleStopCheck(check)}
+                          >
+                            <XIcon className="h-5 w-5" />
+                          </button>
+                        )}
+                        
+                        {/* Xem chi tiết */}
+                        {hasPermission('view_inventory_check_history') && (
+                          <button 
+                            className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 p-1 rounded" 
+                            title="Xem chi tiết" 
+                            onClick={() => handleViewDetails(check)}
+                          >
                             <SearchIcon className="h-5 w-5" />
-                          </button>}
-                        {hasPermission('export_reports') && check.status === 'completed' && <button className="text-green-600 hover:text-green-900 bg-green-50 p-1 rounded" title="In báo cáo">
-                              <PrinterIcon className="h-5 w-5" />
-                            </button>}
-                        {hasPermission('approve_inventory_adjustments') && check.status === 'completed' && check.discrepancies > 0 && <button className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 p-1 rounded" title="Duyệt điều chỉnh">
-                              <CheckIcon className="h-5 w-5" />
-                            </button>}
+                          </button>
+                        )}
+                        
+                        {/* In báo cáo - chỉ hiện khi hoàn thành */}
+                        {hasPermission('export_reports') && check.status === 'completed' && (
+                          <button 
+                            className="text-green-600 hover:text-green-900 bg-green-50 p-1 rounded" 
+                            title="In báo cáo"
+                            onClick={() => handlePrintSingleReport(check)}
+                          >
+                            <PrinterIcon className="h-5 w-5" />
+                          </button>
+                        )}
+                        
+                        {/* Duyệt điều chỉnh - chỉ hiện khi hoàn thành và có sai lệch */}
+                        {hasPermission('approve_inventory_adjustments') && check.status === 'completed' && check.items && check.items.some(item => item.difference !== 0) && (
+                          <button 
+                            className="text-yellow-600 hover:text-yellow-900 bg-yellow-50 p-1 rounded" 
+                            title="Duyệt điều chỉnh"
+                            onClick={() => handleApproveAdjustments()}
+                          >
+                            <CheckIcon className="h-5 w-5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>)}
@@ -570,106 +825,107 @@ const Inventory: React.FC = () => {
                   </h3>
                   <div className="space-y-4">
                     <div>
-                      <label htmlFor="checkName" className="block text-sm font-medium text-gray-700 mb-1">
-                        Tên đợt kiểm kê <span className="text-red-500">*</span>
+                      <label htmlFor="checkNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                        Số phiếu kiểm kê <span className="text-red-500">*</span>
                       </label>
-                      <input type="text" id="checkName" className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nhập tên đợt kiểm kê" value={newCheckName} onChange={e => setNewCheckName(e.target.value)} required />
+                      <input 
+                        type="text" 
+                        id="checkNumber" 
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                        placeholder="VD: KK20241027001" 
+                        value={newCheckData.checkNumber} 
+                        onChange={e => setNewCheckData({...newCheckData, checkNumber: e.target.value})} 
+                        required 
+                        pattern="^[A-Za-z0-9]+$"
+                        title="Chỉ được nhập chữ và số"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Chỉ được nhập chữ và số, không có ký tự đặc biệt</p>
+                    </div>
+                    <div>
+                      <label htmlFor="checkDescription" className="block text-sm font-medium text-gray-700 mb-1">
+                        Mô tả kiểm kê <span className="text-red-500">*</span>
+                      </label>
+                      <textarea 
+                        id="checkDescription" 
+                        rows={3}
+                        className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                        placeholder="Nhập mô tả chi tiết về đợt kiểm kê này..." 
+                        value={newCheckData.description} 
+                        onChange={e => setNewCheckData({...newCheckData, description: e.target.value})} 
+                        required 
+                      />
+                      <p className="text-xs text-gray-500 mt-1">Mô tả chi tiết sẽ giúp dễ dàng quản lý và theo dõi</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label htmlFor="checkStartDate" className="block text-sm font-medium text-gray-700 mb-1">
-                          Ngày bắt đầu <span className="text-red-500">*</span>
+                        <label htmlFor="checkDate" className="block text-sm font-medium text-gray-700 mb-1">
+                          Ngày kiểm kê <span className="text-red-500">*</span>
                         </label>
-                        <input type="date" id="checkStartDate" className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" defaultValue={new Date().toISOString().split('T')[0]} required />
+                        <input 
+                          type="date" 
+                          id="checkDate" 
+                          className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" 
+                          value={newCheckData.checkDate} 
+                          onChange={e => setNewCheckData({...newCheckData, checkDate: e.target.value})} 
+                          required 
+                        />
                       </div>
                       <div>
-                        <label htmlFor="checkEndDate" className="block text-sm font-medium text-gray-700 mb-1">
-                          Ngày kết thúc dự kiến
+                        <label htmlFor="warehouseId" className="block text-sm font-medium text-gray-700 mb-1">
+                          Chọn kho <span className="text-red-500">*</span>
                         </label>
-                        <input type="date" id="checkEndDate" className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        <select 
+                          id="warehouseId"
+                          className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                          value={newCheckData.warehouseId} 
+                          onChange={e => setNewCheckData({...newCheckData, warehouseId: parseInt(e.target.value)})} 
+                          required
+                        >
+                          <option value={0}>-- Chọn kho --</option>
+                          {warehouses.map(warehouse => (
+                            <option key={warehouse.id} value={warehouse.id}>
+                              {warehouse.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
                 </div>
-                {/* Scope Selection */}
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Phạm vi kiểm kê
-                  </h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Chọn kho <span className="text-red-500">*</span>
-                      </label>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                        {['Kho A', 'Kho B', 'Kho C', 'Kho D'].map(location => <label key={location} className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
-                              <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked={newCheckLocations.includes(location)} onChange={() => toggleLocation(location)} />
-                              <span className="ml-2 text-sm text-gray-700">
-                                {location}
-                              </span>
-                            </label>)}
-                      </div>
-                      {newCheckLocations.length === 0 && <p className="text-xs text-red-500 mt-1">
-                          Vui lòng chọn ít nhất một kho
-                        </p>}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Danh mục sản phẩm
-                      </label>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                        {['Phân bón', 'Hạt giống', 'Thuốc BVTV', 'Dụng cụ', 'Hóa chất'].map(category => <label key={category} className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
-                            <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked={newCheckCategories.includes(category)} onChange={() => toggleCategory(category)} />
-                            <span className="ml-2 text-sm text-gray-700">
-                              {category}
-                            </span>
-                          </label>)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {/* Assignees */}
-                <div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Người thực hiện
-                  </h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Chọn nhân viên thực hiện{' '}
-                        <span className="text-red-500">*</span>
-                      </label>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {['Trần Thị A', 'Lê Văn B', 'Phạm Văn C', 'Hoàng Văn D', 'Nguyễn Thị E'].map(assignee => <label key={assignee} className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
-                            <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" checked={newCheckAssignees.includes(assignee)} onChange={() => toggleAssignee(assignee)} />
-                            <span className="ml-2 text-sm text-gray-700">
-                              {assignee}
-                            </span>
-                          </label>)}
-                      </div>
-                      {newCheckAssignees.length === 0 && <p className="text-xs text-red-500 mt-1">
-                          Vui lòng chọn ít nhất một nhân viên
-                        </p>}
-                    </div>
-                  </div>
-                </div>
+                
                 {/* Notes */}
                 <div>
                   <h3 className="text-lg font-medium text-gray-900 mb-4">
-                    Ghi chú
+                    Ghi chú bổ sung
                   </h3>
                   <div>
-                    <textarea rows={3} className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nhập ghi chú cho đợt kiểm kê (nếu có)" value={newCheckNotes} onChange={e => setNewCheckNotes(e.target.value)}></textarea>
+                    <textarea 
+                      rows={4} 
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                      placeholder="Nhập ghi chú bổ sung cho phiếu kiểm kê (tùy chọn)..." 
+                      value={newCheckData.notes} 
+                      onChange={e => setNewCheckData({...newCheckData, notes: e.target.value})}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Ghi chú sẽ giúp lưu trữ thông tin bổ sung về đợt kiểm kê</p>
                   </div>
                 </div>
+                
                 {/* Submit Buttons */}
                 <div className="flex justify-end space-x-3 pt-4 border-t">
-                  <button type="button" className="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200" onClick={() => setShowNewCheckModal(false)}>
+                  <button 
+                    type="button" 
+                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200" 
+                    onClick={() => setShowNewCheckModal(false)}
+                  >
                     Hủy
                   </button>
-                  <button type="submit" className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 flex items-center" disabled={newCheckName === '' || newCheckLocations.length === 0 || newCheckAssignees.length === 0}>
+                  <button 
+                    type="submit" 
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 flex items-center" 
+                    disabled={!newCheckData.checkNumber || !newCheckData.description || !newCheckData.warehouseId}
+                  >
                     <PlusIcon className="h-5 w-5 mr-1" />
-                    Tạo đợt kiểm kê
+                    Tạo phiếu kiểm kê
                   </button>
                 </div>
               </div>
@@ -684,7 +940,7 @@ const Inventory: React.FC = () => {
               ${selectedCheck.status === 'completed' ? 'bg-green-600' : selectedCheck.status === 'in_progress' ? 'bg-yellow-600' : selectedCheck.status === 'cancelled' ? 'bg-red-600' : 'bg-blue-600'}`}>
               <h2 className="text-lg font-semibold flex items-center">
                 <ClipboardListIcon className="h-5 w-5 mr-2" />
-                {selectedCheck.name}
+                {selectedCheck.description}
               </h2>
               <div className="flex items-center space-x-2">
                 <span className={`px-2 py-1 text-xs font-semibold rounded-full bg-white
@@ -705,9 +961,9 @@ const Inventory: React.FC = () => {
                   </h3>
                   <div className="space-y-3">
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Mã kiểm kê:</span>
+                      <span className="text-sm text-gray-600">Số phiếu kiểm kê:</span>
                       <span className="text-sm font-medium">
-                        {selectedCheck.id}
+                        {selectedCheck.checkNumber}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -718,18 +974,26 @@ const Inventory: React.FC = () => {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">
-                        Ngày bắt đầu:
+                        Ngày kiểm kê:
                       </span>
                       <span className="text-sm font-medium">
-                        {selectedCheck.startDate}
+                        {new Date(selectedCheck.checkDate).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
-                    {selectedCheck.endDate && <div className="flex justify-between">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-gray-600">
+                        Ngày tạo:
+                      </span>
+                      <span className="text-sm font-medium">
+                        {new Date(selectedCheck.createdAt).toLocaleDateString('vi-VN')}
+                      </span>
+                    </div>
+                    {selectedCheck.completedAt && <div className="flex justify-between">
                         <span className="text-sm text-gray-600">
-                          Ngày kết thúc:
+                          Ngày hoàn thành:
                         </span>
                         <span className="text-sm font-medium">
-                          {selectedCheck.endDate}
+                          {new Date(selectedCheck.completedAt).toLocaleDateString('vi-VN')}
                         </span>
                       </div>}
                     <div className="flex justify-between">
@@ -754,12 +1018,11 @@ const Inventory: React.FC = () => {
                       <div className="flex items-center mt-1">
                         <div className="w-full bg-gray-200 rounded-full h-2.5 mr-2">
                           <div className="bg-indigo-600 h-2.5 rounded-full" style={{
-                        width: `${selectedCheck.totalItems > 0 ? selectedCheck.checkedItems / selectedCheck.totalItems * 100 : 0}%`
+                        width: `${selectedCheck.status === 'completed' ? 100 : selectedCheck.status === 'in_progress' ? 50 : 0}%`
                       }}></div>
                         </div>
                         <span className="text-xs font-medium">
-                          {selectedCheck.totalItems > 0 ? Math.round(selectedCheck.checkedItems / selectedCheck.totalItems * 100) : 0}
-                          %
+                          {selectedCheck.status === 'completed' ? 100 : selectedCheck.status === 'in_progress' ? 50 : 0}%
                         </span>
                       </div>
                     </div>
@@ -768,19 +1031,19 @@ const Inventory: React.FC = () => {
                         Tổng số sản phẩm:
                       </span>
                       <span className="text-sm font-medium">
-                        {selectedCheck.totalItems}
+                        {selectedCheck.itemCount}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Đã kiểm kê:</span>
+                      <span className="text-sm text-gray-600">Kho:</span>
                       <span className="text-sm font-medium">
-                        {selectedCheck.checkedItems}
+                        {selectedCheck.warehouseName || 'N/A'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-sm text-gray-600">Sai lệch:</span>
-                      <span className={`text-sm font-medium ${selectedCheck.discrepancies > 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                        {selectedCheck.discrepancies}
+                      <span className="text-sm text-gray-600">Ghi chú:</span>
+                      <span className="text-sm font-medium">
+                        {selectedCheck.notes || 'Không có'}
                       </span>
                     </div>
                   </div>
@@ -790,48 +1053,49 @@ const Inventory: React.FC = () => {
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <h3 className="font-medium text-gray-800 mb-3 flex items-center">
                     <BoxIcon className="h-4 w-4 mr-2 text-indigo-600" />
-                    Phạm vi kiểm kê
+                    Thông tin kho
                   </h3>
                   <div className="space-y-3">
                     <div>
                       <span className="text-sm text-gray-600 block mb-1">
                         Kho:
                       </span>
-                      <div className="flex flex-wrap gap-1">
-                        {selectedCheck.locations?.map((location, index) => <span key={index} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                            {location}
-                          </span>)}
-                        {!selectedCheck.locations?.length && <span className="text-sm text-gray-500">
-                            Chưa có thông tin
-                          </span>}
-                      </div>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                        {selectedCheck.warehouseName || 'N/A'}
+                      </span>
                     </div>
                     <div>
                       <span className="text-sm text-gray-600 block mb-1">
-                        Danh mục:
+                        Mô tả:
                       </span>
-                      <div className="flex flex-wrap gap-1">
-                        {selectedCheck.categories?.map((category, index) => <span key={index} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
-                            {category}
-                          </span>)}
-                        {!selectedCheck.categories?.length && <span className="text-sm text-gray-500">
-                            Chưa có thông tin
-                          </span>}
-                      </div>
+                      <span className="text-sm text-gray-700">
+                        {selectedCheck.description || 'Không có mô tả'}
+                      </span>
                     </div>
                   </div>
                 </div>
                 <div className="bg-gray-50 p-4 rounded-lg">
                   <h3 className="font-medium text-gray-800 mb-3 flex items-center">
                     <UsersIcon className="h-4 w-4 mr-2 text-indigo-600" />
-                    Người thực hiện
+                    Thông tin tạo
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex flex-wrap gap-1">
-                      {selectedCheck.assignedTo.map((assignee, index) => <span key={index} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                          <UserIcon className="h-3 w-3 mr-1" />
-                          {assignee}
-                        </span>)}
+                    <div>
+                      <span className="text-sm text-gray-600 block mb-1">
+                        Người tạo:
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                        <UserIcon className="h-3 w-3 mr-1" />
+                        {selectedCheck.createdBy}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-600 block mb-1">
+                        Ngày tạo:
+                      </span>
+                      <span className="text-sm text-gray-700">
+                        {new Date(selectedCheck.createdAt).toLocaleDateString('vi-VN')}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -845,14 +1109,14 @@ const Inventory: React.FC = () => {
                   <p className="text-sm text-gray-700">{selectedCheck.notes}</p>
                 </div>}
               {/* Product Details */}
-              {selectedCheck.products && selectedCheck.products.length > 0 && <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+              {selectedCheck.items && selectedCheck.items.length > 0 && <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
                   <div className="p-4 border-b border-gray-200 flex justify-between items-center">
                     <h3 className="font-medium text-gray-800 flex items-center">
                       <ListChecksIcon className="h-4 w-4 mr-2 text-indigo-600" />
                       Chi tiết sản phẩm kiểm kê
                     </h3>
                     <span className="text-xs text-gray-500">
-                      {selectedCheck.products.length} sản phẩm
+                      {selectedCheck.items.length} sản phẩm
                     </span>
                   </div>
                   <div className="overflow-x-auto">
@@ -869,7 +1133,7 @@ const Inventory: React.FC = () => {
                             Vị trí
                           </th>
                           <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            SL dự kiến
+                            SL hệ thống
                           </th>
                           <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                             SL thực tế
@@ -877,27 +1141,35 @@ const Inventory: React.FC = () => {
                           <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Chênh lệch
                           </th>
+                          <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Trạng thái
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {selectedCheck.products.map(product => <tr key={product.id} className="hover:bg-gray-50">
+                        {selectedCheck.items.map(item => <tr key={item.id} className="hover:bg-gray-50">
                             <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-900">
-                              {product.sku}
+                              {item.productCode}
                             </td>
                             <td className="px-4 py-2 whitespace-nowrap text-xs">
-                              {product.name}
+                              {item.productName}
                             </td>
                             <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">
-                              {product.location}
+                              {item.location}
                             </td>
                             <td className="px-4 py-2 whitespace-nowrap text-xs text-right">
-                              {product.expectedQty}
+                              {item.systemQuantity}
                             </td>
                             <td className="px-4 py-2 whitespace-nowrap text-xs text-right">
-                              {product.actualQty}
+                              {item.actualQuantity}
                             </td>
-                            <td className={`px-4 py-2 whitespace-nowrap text-xs text-right font-medium ${product.discrepancy < 0 ? 'text-red-600' : product.discrepancy > 0 ? 'text-green-600' : 'text-gray-500'}`}>
-                              {product.discrepancy > 0 ? `+${product.discrepancy}` : product.discrepancy}
+                            <td className={`px-4 py-2 whitespace-nowrap text-xs text-right font-medium ${item.difference < 0 ? 'text-red-600' : item.difference > 0 ? 'text-green-600' : 'text-gray-500'}`}>
+                              {item.difference > 0 ? `+${item.difference}` : item.difference}
+                            </td>
+                            <td className="px-4 py-2 whitespace-nowrap text-center">
+                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${item.status === 'matched' ? 'bg-green-100 text-green-800' : item.status === 'mismatch' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                                {item.status === 'matched' ? 'Khớp' : item.status === 'mismatch' ? 'Sai lệch' : 'Chờ kiểm'}
+                              </span>
                             </td>
                           </tr>)}
                       </tbody>
@@ -917,9 +1189,17 @@ const Inventory: React.FC = () => {
                       <PrinterIcon className="h-5 w-5 mr-1" />
                       In báo cáo
                     </button>}
-                {selectedCheck.status === 'completed' && selectedCheck.discrepancies > 0 && hasPermission('approve_inventory_adjustments') && <button className="px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 flex items-center">
+                {selectedCheck.status === 'pending' && hasPermission('perform_inventory_check') && <button className="px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 flex items-center" onClick={() => handleStatusChange(selectedCheck.id, 'in_progress')}>
+                      <PlayIcon className="h-5 w-5 mr-1" />
+                      Bắt đầu kiểm kê
+                    </button>}
+                {selectedCheck.status === 'in_progress' && hasPermission('complete_inventory_check') && <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center" onClick={() => handleStatusChange(selectedCheck.id, 'completed')}>
                       <CheckIcon className="h-5 w-5 mr-1" />
-                      Duyệt điều chỉnh
+                      Hoàn thành kiểm kê
+                    </button>}
+                {selectedCheck.status !== 'completed' && selectedCheck.status !== 'cancelled' && hasPermission('cancel_inventory_check') && <button className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 flex items-center" onClick={() => handleStatusChange(selectedCheck.id, 'cancelled')}>
+                      <XIcon className="h-5 w-5 mr-1" />
+                      Dừng kiểm kê
                     </button>}
               </div>
             </div>

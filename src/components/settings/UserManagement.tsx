@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { usePermission } from '../../context/PermissionContext';
-import { PlusIcon, EditIcon, TrashIcon, CheckCircleIcon, XCircleIcon } from 'lucide-react';
+import { PlusIcon, EditIcon, TrashIcon, CheckCircleIcon, XCircleIcon, KeyIcon, UsersIcon } from 'lucide-react';
+import PasswordResetManagement from '../admin/PasswordResetManagement';
 const UserManagement = () => {
+  const [activeTab, setActiveTab] = useState<'users' | 'password-requests'>('users');
   const {
     users,
     roles
@@ -15,15 +17,49 @@ const UserManagement = () => {
     return role ? role.color : '#888888';
   };
   return <div>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-800">
-          Quản lý người dùng
-        </h2>
-        <button className="px-3 py-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 flex items-center">
-          <PlusIcon className="h-4 w-4 mr-1" />
-          Thêm người dùng
-        </button>
+      {/* Header with tabs */}
+      <div className="mb-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold text-gray-800">
+            Quản lý người dùng
+          </h2>
+          <button className="px-3 py-1.5 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 flex items-center">
+            <PlusIcon className="h-4 w-4 mr-1" />
+            Thêm người dùng
+          </button>
+        </div>
+        {/* Tab navigation */}
+        <div className="border-b border-gray-200">
+          <nav className="-mb-px flex space-x-8">
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center ${
+                activeTab === 'users'
+                  ? 'border-indigo-500 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <UsersIcon className="h-4 w-4 mr-2" />
+              Danh sách người dùng
+            </button>
+            <button
+              onClick={() => setActiveTab('password-requests')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center ${
+                activeTab === 'password-requests'
+                  ? 'border-indigo-500 text-indigo-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <KeyIcon className="h-4 w-4 mr-2" />
+              Yêu cầu mật khẩu
+            </button>
+          </nav>
+        </div>
       </div>
+
+      {/* Tab content */}
+      {activeTab === 'users' ? (
+        <div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -102,6 +138,10 @@ const UserManagement = () => {
           </tbody>
         </table>
       </div>
+        </div>
+      ) : (
+        <PasswordResetManagement />
+      )}
     </div>;
 };
 export default UserManagement;

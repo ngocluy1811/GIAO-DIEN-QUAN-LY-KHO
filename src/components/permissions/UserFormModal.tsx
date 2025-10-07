@@ -23,6 +23,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     username: '',
     fullName: '',
     email: '',
+    password: '',
     role: 'admin',
     departmentName: '',
     isActive: true,
@@ -33,9 +34,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     level: 1,
     mustChangePassword: false,
     twoFactorEnabled: false,
-    lockedUntil: '',
-    passwordExpiresAt: '',
-    lastLoginAt: ''
+    passwordExpiresAt: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -86,6 +85,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
           username: user.username,
           fullName: user.fullName || '',
           email: user.email || '',
+          password: '', // Don't show password when editing
           role: user.role,
           departmentName: user.departmentName || '',
           isActive: user.isActive,
@@ -94,12 +94,14 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
           departmentId: user.departmentId || 1,
           // Additional fields from Users table
           level: (user as any).level || 1,
-          mustChangePassword: (user as any).mustChangePassword || false,
-          twoFactorEnabled: (user as any).twoFactorEnabled || false,
-          lockedUntil: (user as any).lockedUntil || '',
-          passwordExpiresAt: (user as any).passwordExpiresAt || '',
-          lastLoginAt: (user as any).lastLoginAt || ''
+          mustChangePassword: Boolean((user as any).mustChangePassword),
+          twoFactorEnabled: Boolean((user as any).twoFactorEnabled),
+          passwordExpiresAt: (user as any).passwordExpiresAt ? new Date((user as any).passwordExpiresAt).toISOString().slice(0, 16) : ''
         });
+        
+        // console.log('Loading user data:', user);
+        // console.log('twoFactorEnabled from user:', (user as any).twoFactorEnabled);
+        // console.log('mustChangePassword from user:', (user as any).mustChangePassword);
       }
     }
   }, [userId, users]);
@@ -109,10 +111,19 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
       value,
       type
     } = e.target;
+    
+    const newValue = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
+    
+    // Debug logging for checkbox changes
+    // if (type === 'checkbox') {
+    //   console.log(`Checkbox ${name} changed to:`, newValue);
+    // }
+    
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value
+      [name]: newValue
     }));
+    
     // Clear error for this field if it exists
     if (errors[name]) {
       setErrors(prev => {
@@ -148,6 +159,14 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     if (formData.phone && !/^[0-9+\-\s()]{10,15}$/.test(formData.phone)) {
       newErrors.phone = 'Số điện thoại không hợp lệ';
     }
+    
+    // Password validation - required only for new users
+    if (userId === null && !formData.password.trim()) {
+      newErrors.password = 'Mật khẩu là bắt buộc cho người dùng mới';
+    } else if (formData.password.trim() && formData.password.length < 6) {
+      newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -158,8 +177,37 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     }
     setIsSubmitting(true);
     try {
-      onSubmit(formData as User);
-      onClose();
+      // Remove id from formData when submitting
+      const { id, ...userDataWithoutId } = formData as any;
+      
+      // Ensure all required fields are properly formatted
+      const processedData = {
+        ...userDataWithoutId,
+        // Ensure numeric fields are properly converted
+        companyId: Number(userDataWithoutId.companyId) || 1,
+        departmentId: Number(userDataWithoutId.departmentId) || 1,
+        level: Number(userDataWithoutId.level) || 1,
+        // Ensure boolean fields are properly converted
+        isActive: Boolean(userDataWithoutId.isActive),
+        mustChangePassword: Boolean(userDataWithoutId.mustChangePassword),
+        twoFactorEnabled: Boolean(userDataWithoutId.twoFactorEnabled),
+        // Handle empty strings for optional fields
+        phone: userDataWithoutId.phone || null,
+        email: userDataWithoutId.email || null,
+        passwordExpiresAt: userDataWithoutId.passwordExpiresAt || null,
+        // Ensure role is not empty
+        role: userDataWithoutId.role || 'admin',
+        // Handle password - only include if provided
+        ...(userDataWithoutId.password && { password: userDataWithoutId.password })
+      };
+      
+      // console.log('Form data being submitted:', processedData);
+      // console.log('twoFactorEnabled value:', processedData.twoFactorEnabled);
+      // console.log('mustChangePassword value:', processedData.mustChangePassword);
+      onSubmit(processedData as User);
+      
+      // Don't close immediately, let the parent handle it
+      // onClose();
     } catch (error) {
       console.error('Error saving user:', error);
       setErrors({
@@ -206,6 +254,26 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               </label>
               <input type="email" name="email" value={formData.email} onChange={handleChange} className={`w-full border ${errors.email ? 'border-red-500' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500`} placeholder="Nhập email..." />
               {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
+            </div>
+            {/* Password */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Mật khẩu {userId === null && <span className="text-red-500">*</span>}
+              </label>
+              <input 
+                type="password" 
+                name="password" 
+                value={formData.password} 
+                onChange={handleChange} 
+                className={`w-full border ${errors.password ? 'border-red-500' : 'border-gray-300'} rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500`} 
+                placeholder={userId === null ? "Nhập mật khẩu..." : "Để trống nếu không muốn thay đổi mật khẩu..."} 
+              />
+              {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
+              {userId === null && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Mật khẩu mặc định: defaultPassword123
+                </p>
+              )}
             </div>
             {/* Phone */}
             <div>
@@ -266,27 +334,34 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
 
             {/* Must Change Password */}
             <div className="flex items-center">
-              <input type="checkbox" id="mustChangePassword" name="mustChangePassword" checked={formData.mustChangePassword} onChange={handleChange} className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" />
+              <input 
+                type="checkbox" 
+                id="mustChangePassword" 
+                name="mustChangePassword" 
+                checked={Boolean(formData.mustChangePassword)} 
+                onChange={handleChange} 
+                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" 
+              />
               <label htmlFor="mustChangePassword" className="ml-2 block text-sm text-gray-700">
-                Bắt buộc đổi mật khẩu
+                Bắt buộc đổi mật khẩu (Hiện tại: {formData.mustChangePassword ? 'Bật' : 'Tắt'})
               </label>
             </div>
 
             {/* Two Factor Enabled */}
             <div className="flex items-center">
-              <input type="checkbox" id="twoFactorEnabled" name="twoFactorEnabled" checked={formData.twoFactorEnabled} onChange={handleChange} className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" />
+              <input 
+                type="checkbox" 
+                id="twoFactorEnabled" 
+                name="twoFactorEnabled" 
+                checked={Boolean(formData.twoFactorEnabled)} 
+                onChange={handleChange} 
+                className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded" 
+              />
               <label htmlFor="twoFactorEnabled" className="ml-2 block text-sm text-gray-700">
-                Bật xác thực 2 yếu tố
+                Bật xác thực 2 yếu tố (Hiện tại: {formData.twoFactorEnabled ? 'Bật' : 'Tắt'})
               </label>
             </div>
 
-            {/* Locked Until */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Khóa đến
-              </label>
-              <input type="datetime-local" name="lockedUntil" value={formData.lockedUntil} onChange={handleChange} className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
 
             {/* Password Expires At */}
             <div>
@@ -296,13 +371,6 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               <input type="datetime-local" name="passwordExpiresAt" value={formData.passwordExpiresAt} onChange={handleChange} className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
 
-            {/* Last Login At */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Lần đăng nhập cuối
-              </label>
-              <input type="datetime-local" name="lastLoginAt" value={formData.lastLoginAt} onChange={handleChange} className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
 
 
             {/* Active status */}

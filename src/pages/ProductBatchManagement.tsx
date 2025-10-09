@@ -181,16 +181,30 @@ const ProductBatchManagement: React.FC = () => {
   const loadBatches = async (page = currentPage) => {
     try {
       setIsLoading(true);
-      const response = await apiService.get(`/productbatches?page=${page}&pageSize=10`) as any;
-      setBatches(response.batches);
-      setFilteredBatches(response.batches);
-      setCurrentPage(response.pagination.currentPage);
-      setTotalPages(response.pagination.totalPages);
-      setHasNextPage(response.pagination.hasNextPage);
-      setHasPreviousPage(response.pagination.hasPreviousPage);
+      const response = await apiService.get('/productbatches') as any;
+      
+      // Handle the response format from backend
+      if (response.success && response.data) {
+        setBatches(response.data);
+        setFilteredBatches(response.data);
+        setCurrentPage(response.currentPage || 1);
+        setTotalPages(response.totalPages || 1);
+        setHasNextPage(response.currentPage < response.totalPages);
+        setHasPreviousPage(response.currentPage > 1);
+      } else {
+        // Fallback if response format is different
+        setBatches(response.data || []);
+        setFilteredBatches(response.data || []);
+        setCurrentPage(1);
+        setTotalPages(1);
+        setHasNextPage(false);
+        setHasPreviousPage(false);
+      }
     } catch (error) {
       console.error('Error loading batches:', error);
       toast.error('Lỗi khi tải danh sách lô hàng');
+      setBatches([]);
+      setFilteredBatches([]);
     } finally {
       setIsLoading(false);
     }

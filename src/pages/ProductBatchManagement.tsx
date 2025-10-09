@@ -332,29 +332,45 @@ const ProductBatchManagement: React.FC = () => {
 
       console.log('Sending batch data:', batchData);
 
+      let response;
       if (editingBatch) {
         // Update existing batch
-        await apiService.put(`/productbatches/${editingBatch.id}`, batchData);
+        response = await apiService.put(`/productbatches/${editingBatch.id}`, batchData);
         toast.success('📦 Cập nhật lô hàng thành công!', {
           description: 'Thông tin lô hàng đã được cập nhật',
           duration: 4000,
         });
       } else {
         // Create new batch
-        await apiService.post('/productbatches', batchData);
+        response = await apiService.post('/productbatches', batchData);
         toast.success('📦 Thêm lô hàng thành công!', {
           description: 'Thông tin lô hàng đã được lưu vào hệ thống',
           duration: 4000,
         });
       }
 
+      console.log('API Response:', response);
+      
       setShowAddBatchModal(false);
       setShowEditBatchModal(false);
       setEditingBatch(null);
       loadBatches();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving batch:', error);
-      toast.error('Lỗi khi lưu lô hàng');
+      console.error('Error details:', error.response || error.message);
+      
+      // Show specific error message
+      let errorMessage = 'Lỗi khi lưu lô hàng';
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(`❌ ${errorMessage}`, {
+        description: 'Vui lòng kiểm tra lại thông tin và thử lại',
+        duration: 5000,
+      });
     }
   };
 

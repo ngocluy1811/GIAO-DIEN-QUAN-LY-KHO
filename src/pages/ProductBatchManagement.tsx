@@ -313,9 +313,9 @@ const ProductBatchManagement: React.FC = () => {
         productId: parseInt(formData.productId),
         supplierId: formData.supplierId ? parseInt(formData.supplierId) : null,
         quantity: formData.quantity,
-        remainingQuantity: formData.quantity, // Set same as quantity initially
-        initialQuantity: formData.quantity,
-        currentQuantity: formData.quantity,
+        remainingQuantity: formData.quantity, // Số lượng còn lại = số lượng ban đầu
+        initialQuantity: formData.quantity, // Số lượng ban đầu
+        currentQuantity: formData.quantity, // Số lượng hiện tại = số lượng ban đầu
         unitPrice: formData.unitPrice > 0 ? formData.unitPrice : null,
         totalValue: formData.unitPrice > 0 ? formData.unitPrice * formData.quantity : null,
         productionDate: formData.productionDate || null,

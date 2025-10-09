@@ -288,20 +288,49 @@ const ProductBatchManagement: React.FC = () => {
   // Handle save batch
   const handleSaveBatch = async () => {
     try {
+      // Validate required fields
+      if (!formData.batchNumber.trim()) {
+        toast.error('Vui lòng nhập mã lô hàng');
+        return;
+      }
+      if (!formData.batchName.trim()) {
+        toast.error('Vui lòng nhập tên lô hàng');
+        return;
+      }
+      if (!formData.productId) {
+        toast.error('Vui lòng chọn sản phẩm');
+        return;
+      }
+      if (formData.quantity <= 0) {
+        toast.error('Vui lòng nhập số lượng hợp lệ');
+        return;
+      }
+
       const batchData = {
-        ...formData,
+        batchNumber: formData.batchNumber.trim(),
+        batchName: formData.batchName.trim(),
+        description: formData.description?.trim() || null,
         productId: parseInt(formData.productId),
         supplierId: formData.supplierId ? parseInt(formData.supplierId) : null,
-        unitPrice: formData.unitPrice || null,
+        quantity: formData.quantity,
+        remainingQuantity: formData.quantity, // Set same as quantity initially
+        initialQuantity: formData.quantity,
+        currentQuantity: formData.quantity,
+        unitPrice: formData.unitPrice > 0 ? formData.unitPrice : null,
+        totalValue: formData.unitPrice > 0 ? formData.unitPrice * formData.quantity : null,
         productionDate: formData.productionDate || null,
         expiryDate: formData.expiryDate || null,
+        status: formData.status,
         qualityStatus: 1, // 1=Good, 2=Damaged, 3=Expired, 4=Recalled
+        notes: formData.notes?.trim() || null,
         // Thêm 3 trường mới
         ngayVe: formData.ngayVe || null,
-        soDotVe: formData.soDotVe || null,
-        soXeContainerTungDot: formData.soXeContainerTungDot || null,
-        ngayVeDetails: formData.ngayVeDetails // Gửi mảng ngày về
+        soDotVe: formData.soDotVe > 0 ? formData.soDotVe : null,
+        soXeContainerTungDot: formData.soXeContainerTungDot > 0 ? formData.soXeContainerTungDot : null,
+        ngayVeDetails: formData.ngayVeDetails.length > 0 ? formData.ngayVeDetails.join(',') : null
       };
+
+      console.log('Sending batch data:', batchData);
 
       if (editingBatch) {
         // Update existing batch

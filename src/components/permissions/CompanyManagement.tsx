@@ -39,11 +39,11 @@ const CompanyManagement: React.FC = () => {
   }, []);
 
   // Filter companies based on search query
-  const filteredCompanies = companies.filter(company =>
+  const filteredCompanies = (companies || []).filter(company =>
     searchQuery === '' ||
     company.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    company.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    company.address.toLowerCase().includes(searchQuery.toLowerCase())
+    (company.code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (company.address || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleDeleteCompany = async () => {

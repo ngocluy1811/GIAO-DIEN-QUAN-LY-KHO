@@ -5,10 +5,10 @@ import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiService } from '../services/ApiService';
 
-// API Base URL
-const API_BASE_URL = 'http://localhost:5187/api';
+// API Base URL - Use apiService instead of hardcoded localhost
+// const API_BASE_URL = 'http://localhost:5187/api';
 import Pagination from '../components/common/Pagination';
-import ConfirmModal from '../components/common/ConfirmModal';
+// import ConfirmModal from '../components/common/ConfirmModal';
 import * as XLSX from 'xlsx';
 
 interface Product {
@@ -84,7 +84,6 @@ const ProductsWithAPI: React.FC = () => {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
@@ -165,7 +164,6 @@ const ProductsWithAPI: React.FC = () => {
       setFilteredProducts(response.products);
       setCurrentPage(response.pagination.currentPage);
       setTotalPages(response.pagination.totalPages);
-      setTotalCount(response.pagination.totalCount);
       setHasNextPage(response.pagination.hasNextPage);
       setHasPreviousPage(response.pagination.hasPreviousPage);
     } catch (error) {
@@ -233,18 +231,10 @@ const ProductsWithAPI: React.FC = () => {
       setIsLoading(true);
       // Add timestamp to bust cache
       const timestamp = new Date().getTime();
-      const response = await fetch(`${API_BASE_URL}/products?page=1&pageSize=100&_t=${timestamp}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
-      });
+      const response = await apiService.get(`/products?page=1&pageSize=100&_t=${timestamp}`) as any;
       
-      if (response.ok) {
-        const data = await response.json();
-        setProducts(data.products || []);
-        setTotalCount(data.totalProducts || 0);
+      if (response && response.products) {
+        setProducts(response.products || []);
         toast.success('Đã tải lại tồn kho thành công');
       } else {
         toast.error('Lỗi khi tải dữ liệu');
@@ -261,23 +251,15 @@ const ProductsWithAPI: React.FC = () => {
   const handleCalculateExportPrices = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${API_BASE_URL}/products/calculate-export-prices`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await apiService.post('/products/calculate-export-prices', {}) as any;
       
-      if (response.ok) {
-        const data = await response.json();
-        toast.success(`Đã tính giá xuất kho cho ${data.totalProducts} sản phẩm`);
+      if (response && response.totalProducts) {
+        toast.success(`Đã tính giá xuất kho cho ${response.totalProducts} sản phẩm`);
         
         // Refresh products list to show updated prices
         await loadProducts();
       } else {
-        const errorData = await response.json();
-        toast.error(errorData.message || 'Lỗi khi tính giá xuất kho');
+        toast.error(response?.message || 'Lỗi khi tính giá xuất kho');
       }
     } catch (error) {
       console.error('Error calculating export prices:', error);
@@ -295,15 +277,10 @@ const ProductsWithAPI: React.FC = () => {
       setLoadingStockDetails(true);
       
       // Fetch stock details from API
-      const response = await fetch(`${API_BASE_URL}/products/${product.id}/stock-details`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        }
-      });
+      const response = await apiService.get(`/products/${product.id}/stock-details`) as any;
       
-      if (response.ok) {
-        const data = await response.json();
-        setStockDetails(data);
+      if (response && response.currentStock !== undefined) {
+        setStockDetails(response);
       } else {
         toast.error('Lỗi khi tải chi tiết tồn kho');
       }

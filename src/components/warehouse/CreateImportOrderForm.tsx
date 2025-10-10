@@ -249,9 +249,9 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
     const currentAmount = cell.currentAmount || 0;
     
     // Calculate total quantity already added to this cell in current order
-    const existingQuantityForThisCell = orderDetails
+    const existingQuantityForThisCell = Array.isArray(orderDetails) ? orderDetails
       .filter(detail => parseInt(detail.warehouseCellId) === parseInt(newDetail.warehouseCellId))
-      .reduce((total, detail) => total + detail.quantity, 0);
+      .reduce((total, detail) => total + detail.quantity, 0) : 0;
     
     // Calculate total quantity after adding this new detail
     const totalQuantityAfterAdd = existingQuantityForThisCell + newDetail.quantity;
@@ -307,7 +307,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
 
   // Handle remove order detail
   const handleRemoveOrderDetail = (index: number) => {
-    setOrderDetails(prev => prev.filter((_, i) => i !== index));
+    setOrderDetails(prev => Array.isArray(prev) ? prev.filter((_, i) => i !== index) : []);
   };
 
   // Handle save order
@@ -703,9 +703,9 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                       const availableCapacity = maxCapacity - currentAmount;
                       
                       // Calculate existing quantity for this cell in current order
-                      const existingQuantity = orderDetails
+                      const existingQuantity = Array.isArray(orderDetails) ? orderDetails
                         .filter(detail => parseInt(detail.warehouseCellId) === cell.id)
-                        .reduce((total, detail) => total + detail.quantity, 0);
+                        .reduce((total, detail) => total + detail.quantity, 0) : 0;
                       
                       const remainingCapacity = Math.max(0, availableCapacity - existingQuantity);
                       

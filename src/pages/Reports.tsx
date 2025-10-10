@@ -19,7 +19,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 
-const API_BASE_URL = 'http://localhost:5187/api';
+// Use apiService instead of hardcoded localhost
+// const API_BASE_URL = 'http://localhost:5187/api';
 
 interface DashboardData {
   totalProduction: {

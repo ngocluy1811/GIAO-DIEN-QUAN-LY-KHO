@@ -257,7 +257,7 @@ const PermissionFormStandard: React.FC = () => {
       setSuccess(null);
 
       // Get enabled permissions
-      const enabledPermissions = permissions
+      const enabledPermissions = (permissions || [])
         .filter(p => p.isEnabled)
         .map(p => p.key);
 
@@ -282,7 +282,7 @@ const PermissionFormStandard: React.FC = () => {
   };
 
   // Group permissions by module
-  const groupedPermissions = permissions.reduce((acc, permission) => {
+  const groupedPermissions = (permissions || []).reduce((acc, permission) => {
     if (!acc[permission.module]) {
       acc[permission.module] = [];
     }
@@ -293,8 +293,8 @@ const PermissionFormStandard: React.FC = () => {
   // Get module stats
   const getModuleStats = (module: string) => {
     const modulePermissions = groupedPermissions[module] || [];
-    const enabledCount = modulePermissions.filter(p => p.isEnabled).length;
-    const totalCount = modulePermissions.length;
+    const enabledCount = (modulePermissions || []).filter(p => p.isEnabled).length;
+    const totalCount = (modulePermissions || []).length;
     return { enabledCount, totalCount };
   };
 

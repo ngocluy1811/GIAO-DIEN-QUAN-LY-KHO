@@ -415,17 +415,21 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
     } catch (error: any) {
       console.error('Error creating import order:', error);
       console.error('Error details:', error.response || error.message);
+      console.error('Error status:', error.response?.status);
+      console.error('Error data:', error.response?.data);
       
       // Show specific error message
       let errorMessage = 'Có lỗi xảy ra khi tạo phiếu nhập';
       if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
       } else if (error.message) {
         errorMessage = error.message;
       }
       
       toast.error(`❌ ${errorMessage}`, {
-        description: 'Vui lòng kiểm tra lại thông tin và thử lại',
+        description: `Status: ${error.response?.status || 'Unknown'} - Vui lòng kiểm tra lại thông tin và thử lại`,
         duration: 5000,
       });
     } finally {

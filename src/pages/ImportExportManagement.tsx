@@ -315,9 +315,12 @@ const ImportExportManagement: React.FC = () => {
   const loadProducts = async () => {
     try {
       const response = await apiService.get('/products?page=1&pageSize=1000') as any;
-      setProducts(response.products || response);
+      // Ensure we always set an array
+      const products = response.products || response.data || response || [];
+      setProducts(Array.isArray(products) ? products : []);
     } catch (error) {
       console.error('Error loading products:', error);
+      setProducts([]);
     }
   };
 
@@ -325,9 +328,12 @@ const ImportExportManagement: React.FC = () => {
   const loadSuppliers = async () => {
     try {
       const response = await apiService.get('/suppliers?page=1&pageSize=1000') as any;
-      setSuppliers(response.suppliers || response);
+      // Ensure we always set an array
+      const suppliers = response.suppliers || response.data || response || [];
+      setSuppliers(Array.isArray(suppliers) ? suppliers : []);
     } catch (error) {
       console.error('Error loading suppliers:', error);
+      setSuppliers([]);
     }
   };
 
@@ -346,9 +352,12 @@ const ImportExportManagement: React.FC = () => {
   const loadProductBatches = async () => {
     try {
       const response = await apiService.get('/productbatches?page=1&pageSize=1000') as any;
-      setProductBatches(response.batches || response);
+      // Ensure we always set an array
+      const batches = response.batches || response.data || response || [];
+      setProductBatches(Array.isArray(batches) ? batches : []);
     } catch (error) {
       console.error('Error loading product batches:', error);
+      setProductBatches([]);
     }
   };
 
@@ -356,9 +365,12 @@ const ImportExportManagement: React.FC = () => {
   const loadWarehouseCells = async (warehouseId: number) => {
     try {
       const response = await apiService.get(`/importorders/warehouse-cells/${warehouseId}`) as any;
-      setWarehouseCells(response);
+      // Ensure we always set an array
+      const cells = response.data || response || [];
+      setWarehouseCells(Array.isArray(cells) ? cells : []);
     } catch (error) {
       console.error('Error loading warehouse cells:', error);
+      setWarehouseCells([]);
     }
   };
 

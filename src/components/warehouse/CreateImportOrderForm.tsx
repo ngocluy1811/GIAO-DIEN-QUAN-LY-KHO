@@ -106,7 +106,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
     notes: ''
   });
 
-  // State for dropdowns
+  // State for dropdowns - Initialize as empty arrays to prevent filter errors
   const [products, setProducts] = useState<Product[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [productBatches, setProductBatches] = useState<ProductBatch[]>([]);
@@ -117,6 +117,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
 
   // Load data on component mount
   useEffect(() => {
+    console.log('Loading data on component mount...');
     loadProducts();
     loadSuppliers();
     loadProductBatches();
@@ -230,9 +231,14 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       return;
     }
 
-    const product = Array.isArray(products) ? products.find(p => p.id === parseInt(newDetail.productId)) : null;
-    const batch = Array.isArray(productBatches) ? productBatches.find(b => b.id === parseInt(newDetail.productBatchId)) : null;
-    const cell = Array.isArray(warehouseCells) ? warehouseCells.find(c => c.id === parseInt(newDetail.warehouseCellId)) : null;
+    // Ensure all arrays are properly initialized
+    const safeProducts = Array.isArray(products) ? products : [];
+    const safeProductBatches = Array.isArray(productBatches) ? productBatches : [];
+    const safeWarehouseCells = Array.isArray(warehouseCells) ? warehouseCells : [];
+    
+    const product = safeProducts.find(p => p.id === parseInt(newDetail.productId));
+    const batch = safeProductBatches.find(b => b.id === parseInt(newDetail.productBatchId));
+    const cell = safeWarehouseCells.find(c => c.id === parseInt(newDetail.warehouseCellId));
 
     if (!product) {
       toast.error('Không tìm thấy sản phẩm');

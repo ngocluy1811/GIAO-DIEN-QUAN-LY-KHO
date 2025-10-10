@@ -251,7 +251,18 @@ const ProductsWithAPI: React.FC = () => {
   const handleCalculateExportPrices = async () => {
     try {
       setIsLoading(true);
-      const response = await apiService.post('/products/calculate-export-prices', {}) as any;
+      // Get all products to calculate export prices
+      const allProducts = await apiService.get('/products?page=1&pageSize=1000') as any;
+      const products = allProducts.products || [];
+      
+      const requestData = {
+        Products: products.map((product: any) => ({
+          ProductId: product.id,
+          Quantity: 1 // Default quantity for calculation
+        }))
+      };
+      
+      const response = await apiService.post('/products/calculate-export-prices', requestData) as any;
       
       if (response && response.totalProducts) {
         toast.success(`Đã tính giá xuất kho cho ${response.totalProducts} sản phẩm`);

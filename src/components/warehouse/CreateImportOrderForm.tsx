@@ -395,7 +395,10 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
         })
       };
 
-      await apiService.post('/importorders', orderData);
+      const response = await apiService.post('/importorders', orderData);
+      
+      // Only show success if API call was successful
+      if (response) {
         toast.success('📦 Tạo phiếu nhập thành công!', {
           description: 'Phiếu nhập hàng đã được tạo và lưu vào hệ thống',
           duration: 4000,
@@ -407,10 +410,24 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
         }, 1000);
         
         onSuccess();
-      onClose();
+        onClose();
+      }
     } catch (error: any) {
       console.error('Error creating import order:', error);
-      toast.error(error.message || 'Có lỗi xảy ra khi tạo phiếu nhập');
+      console.error('Error details:', error.response || error.message);
+      
+      // Show specific error message
+      let errorMessage = 'Có lỗi xảy ra khi tạo phiếu nhập';
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(`❌ ${errorMessage}`, {
+        description: 'Vui lòng kiểm tra lại thông tin và thử lại',
+        duration: 5000,
+      });
     } finally {
       setIsLoading(false);
     }

@@ -101,6 +101,8 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
 
   // State for dropdowns
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [productBatches, setProductBatches] = useState<any[]>([]);
   const [cellProducts, setCellProducts] = useState<any[]>([]); // Sản phẩm có trong ô được chọn
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [warehouseCells, setWarehouseCells] = useState<WarehouseCell[]>([]);
@@ -111,6 +113,8 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
   useEffect(() => {
     loadCustomers();
     loadWarehouses();
+    loadProducts();
+    loadProductBatches();
   }, []);
 
   // Load cell products when warehouse cell changes
@@ -137,6 +141,17 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
   }, [preSelectedWarehouseId]);
 
   // Load products from API
+  const loadProducts = async () => {
+    try {
+      const response = await apiService.get('/products?page=1&pageSize=1000') as any;
+      // Ensure we always set an array
+      const products = response.products || response.data || response || [];
+      setProducts(Array.isArray(products) ? products : []);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      setProducts([]);
+    }
+  };
 
   // Load customers from API
   const loadCustomers = async () => {
@@ -161,6 +176,17 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
   };
 
   // Load product batches from API
+  const loadProductBatches = async () => {
+    try {
+      const response = await apiService.get('/productbatches?page=1&pageSize=1000') as any;
+      // Ensure we always set an array
+      const batches = response.batches || response.data || response || [];
+      setProductBatches(Array.isArray(batches) ? batches : []);
+    } catch (error) {
+      console.error('Error loading product batches:', error);
+      setProductBatches([]);
+    }
+  };
 
   // Load cell products from API
   const loadCellProducts = async (cellId: number) => {

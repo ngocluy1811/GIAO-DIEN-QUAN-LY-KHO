@@ -140,9 +140,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
   const loadProducts = async () => {
     try {
       const response = await apiService.get('/products?page=1&pageSize=1000') as any;
-      setProducts(response.products || response);
+      // Ensure we always set an array
+      const products = response.products || response.data || response || [];
+      setProducts(Array.isArray(products) ? products : []);
     } catch (error) {
       console.error('Error loading products:', error);
+      setProducts([]);
     }
   };
 
@@ -150,9 +153,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
   const loadSuppliers = async () => {
     try {
       const response = await apiService.get('/suppliers?page=1&pageSize=1000') as any;
-      setSuppliers(response.suppliers || response);
+      // Ensure we always set an array
+      const suppliers = response.suppliers || response.data || response || [];
+      setSuppliers(Array.isArray(suppliers) ? suppliers : []);
     } catch (error) {
       console.error('Error loading suppliers:', error);
+      setSuppliers([]);
     }
   };
 
@@ -166,9 +172,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
   const loadProductBatches = async () => {
     try {
       const response = await apiService.get('/productbatches?page=1&pageSize=1000') as any;
-      setProductBatches(response.batches || response);
+      // Ensure we always set an array
+      const batches = response.batches || response.data || response || [];
+      setProductBatches(Array.isArray(batches) ? batches : []);
     } catch (error) {
       console.error('Error loading product batches:', error);
+      setProductBatches([]);
     }
   };
 
@@ -176,9 +185,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
   const loadWarehouses = async () => {
     try {
       const response = await apiService.get('/importorders/warehouses') as any;
-      setWarehouses(response);
+      // Ensure we always set an array
+      const warehouses = response.data || response || [];
+      setWarehouses(Array.isArray(warehouses) ? warehouses : []);
     } catch (error) {
       console.error('Error loading warehouses:', error);
+      setWarehouses([]);
     }
   };
 
@@ -186,9 +198,12 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
   const loadWarehouseCells = async (warehouseId: number) => {
     try {
       const response = await apiService.get(`/importorders/warehouse-cells/${warehouseId}`) as any;
-      setWarehouseCells(response);
+      // Ensure we always set an array
+      const cells = response.data || response || [];
+      setWarehouseCells(Array.isArray(cells) ? cells : []);
     } catch (error) {
       console.error('Error loading warehouse cells:', error);
+      setWarehouseCells([]);
     }
   };
 
@@ -209,9 +224,9 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       return;
     }
 
-    const product = products.find(p => p.id === parseInt(newDetail.productId));
-    const batch = productBatches.find(b => b.id === parseInt(newDetail.productBatchId));
-    const cell = warehouseCells.find(c => c.id === parseInt(newDetail.warehouseCellId));
+    const product = Array.isArray(products) ? products.find(p => p.id === parseInt(newDetail.productId)) : null;
+    const batch = Array.isArray(productBatches) ? productBatches.find(b => b.id === parseInt(newDetail.productBatchId)) : null;
+    const cell = Array.isArray(warehouseCells) ? warehouseCells.find(c => c.id === parseInt(newDetail.warehouseCellId)) : null;
 
     if (!product) {
       toast.error('Không tìm thấy sản phẩm');
@@ -323,7 +338,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
     
     // Check capacity for each cell
     for (const [cellId, totalQuantity] of cellQuantities) {
-      const cell = warehouseCells.find(c => c.id === cellId);
+      const cell = Array.isArray(warehouseCells) ? warehouseCells.find(c => c.id === cellId) : null;
       if (cell) {
         const maxCapacity = cell.maxCapacity || cell.capacity || 1000;
         const currentAmount = cell.currentAmount || 0;
@@ -357,7 +372,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
         createdBy: 'System',
         details: orderDetails.map(detail => {
           // Find supplier name from selected supplierId
-          const selectedSupplier = suppliers.find(s => s.id === parseInt(formData.supplierId));
+          const selectedSupplier = Array.isArray(suppliers) ? suppliers.find(s => s.id === parseInt(formData.supplierId)) : null;
           const supplierName = selectedSupplier?.supplierName || null;
           
           return {
@@ -456,7 +471,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                     onChange={(e) => handleWarehouseChange(e.target.value)}
                   >
                     <option value="">Chọn kho</option>
-                    {warehouses.map(warehouse => (
+                    {Array.isArray(warehouses) && warehouses.map(warehouse => (
                       <option key={warehouse.id} value={warehouse.id}>
                         {warehouse.warehouseName}
                       </option>
@@ -474,7 +489,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                       onChange={(e) => setFormData({...formData, supplierId: e.target.value})}
                     >
                       <option value="">Chọn nhà cung cấp</option>
-                      {suppliers.map(supplier => (
+                      {Array.isArray(suppliers) && suppliers.map(supplier => (
                         <option key={supplier.id} value={supplier.id}>
                           {supplier.supplierName}
                         </option>
@@ -618,7 +633,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                     onChange={(e) => setNewDetail({...newDetail, productId: e.target.value})}
                   >
                     <option value="">Chọn sản phẩm</option>
-                    {products.map(product => (
+                    {Array.isArray(products) && products.map(product => (
                       <option key={product.id} value={product.id}>
                         {product.productName}
                       </option>
@@ -655,7 +670,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                     disabled={!!preSelectedWarehouseCellId}
                   >
                     <option value="">Chọn vị trí</option>
-                    {warehouseCells.map(cell => {
+                    {Array.isArray(warehouseCells) && warehouseCells.map(cell => {
                       const maxCapacity = cell.maxCapacity || cell.capacity || 1000;
                       const currentAmount = cell.currentAmount || 0;
                       const availableCapacity = maxCapacity - currentAmount;

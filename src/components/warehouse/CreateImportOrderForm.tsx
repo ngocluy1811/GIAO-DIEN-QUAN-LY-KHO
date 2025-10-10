@@ -142,6 +142,9 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       const response = await apiService.get('/products?page=1&pageSize=1000') as any;
       // Ensure we always set an array
       const products = response.products || response.data || response || [];
+      console.log('Products response:', response);
+      console.log('Products array:', products);
+      console.log('Is products array:', Array.isArray(products));
       setProducts(Array.isArray(products) ? products : []);
     } catch (error) {
       console.error('Error loading products:', error);
@@ -174,6 +177,9 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
       const response = await apiService.get('/productbatches?page=1&pageSize=1000') as any;
       // Ensure we always set an array
       const batches = response.batches || response.data || response || [];
+      console.log('ProductBatches response:', response);
+      console.log('ProductBatches array:', batches);
+      console.log('Is productBatches array:', Array.isArray(batches));
       setProductBatches(Array.isArray(batches) ? batches : []);
     } catch (error) {
       console.error('Error loading product batches:', error);

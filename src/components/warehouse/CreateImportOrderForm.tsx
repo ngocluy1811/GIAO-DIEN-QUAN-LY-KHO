@@ -635,7 +635,7 @@ const CreateImportOrderForm: React.FC<CreateImportOrderFormProps> = ({
                     onChange={(e) => setNewDetail({...newDetail, productBatchId: e.target.value})}
                   >
                     <option value="">Chọn lô hàng</option>
-                    {productBatches
+                    {Array.isArray(productBatches) && productBatches
                       .filter(batch => !newDetail.productId || batch.productId === parseInt(newDetail.productId))
                       .map(batch => (
                         <option key={batch.id} value={batch.id}>

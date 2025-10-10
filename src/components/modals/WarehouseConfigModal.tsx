@@ -711,7 +711,7 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Tên kho
                     </label>
-                    <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" value={config.name} onChange={e => handleInputChange('name', e.target.value)} disabled />
+                    <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" value={currentWarehouse?.name || warehouseData?.name || config.name} onChange={e => handleInputChange('name', e.target.value)} disabled />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">

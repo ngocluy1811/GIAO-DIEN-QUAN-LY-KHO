@@ -42,8 +42,18 @@ class CompanyService {
   // Get all companies
   async getCompanies(): Promise<Company[]> {
     try {
-      const response = await apiService.get<Company[]>(this.baseUrl);
-      return response;
+      const response = await apiService.get<any>(this.baseUrl);
+      // Handle different response structures
+      if (Array.isArray(response)) {
+        return response;
+      } else if (response && Array.isArray(response.data)) {
+        return response.data;
+      } else if (response && Array.isArray(response.companies)) {
+        return response.companies;
+      } else {
+        console.warn('Unexpected response structure for companies:', response);
+        return [];
+      }
     } catch (error) {
       console.error('Error fetching companies:', error);
       return [];
@@ -99,16 +109,6 @@ class CompanyService {
       return response;
     } catch (error) {
       console.error('Error updating company:', error);
-      throw error;
-    }
-  }
-
-  // Delete company
-  async deleteCompany(id: number): Promise<void> {
-    try {
-      await apiService.delete(`${this.baseUrl}/${id}`);
-    } catch (error) {
-      console.error('Error deleting company:', error);
       throw error;
     }
   }

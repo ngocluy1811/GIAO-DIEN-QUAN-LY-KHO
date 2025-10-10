@@ -20,9 +20,13 @@ const CompanyManagement: React.FC = () => {
     try {
       setLoading(true);
       const companiesData = await companyService.getCompanies();
-      setCompanies(companiesData);
+      // Ensure companiesData is always an array
+      const safeCompanies = Array.isArray(companiesData) ? companiesData : [];
+      setCompanies(safeCompanies);
+      console.log('Loaded companies:', safeCompanies);
     } catch (error) {
       console.error('Error loading companies:', error);
+      setCompanies([]); // Set empty array on error
       showNotification({
         message: 'Không thể tải danh sách công ty',
         type: 'error',
@@ -39,9 +43,10 @@ const CompanyManagement: React.FC = () => {
   }, []);
 
   // Filter companies based on search query
-  const filteredCompanies = (companies || []).filter(company =>
+  const safeCompanies = Array.isArray(companies) ? companies : [];
+  const filteredCompanies = safeCompanies.filter(company =>
     searchQuery === '' ||
-    company.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (company.companyName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (company.code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (company.address || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -270,7 +275,7 @@ const CompanyManagement: React.FC = () => {
       <div className="flex items-center justify-between mt-6">
         <div className="text-sm text-gray-700">
           Hiển thị <span className="font-medium">{filteredCompanies.length}</span>{' '}
-          trong số <span className="font-medium">{companies.length}</span> công ty
+          trong số <span className="font-medium">{safeCompanies.length}</span> công ty
         </div>
         {loading && (
           <div className="text-sm text-gray-500">

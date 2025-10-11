@@ -186,24 +186,6 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
               padding: 10px;
               min-height: 80px;
             }
-            .signature-section {
-              page-break-inside: avoid;
-              break-inside: avoid;
-              margin-top: 1.5rem;
-              padding-top: 0.75rem;
-              border-top: 1px solid #d1d5db;
-              min-height: 120px;
-            }
-            .signature-grid {
-              display: grid;
-              grid-template-columns: repeat(5, 1fr);
-              gap: 1rem;
-              text-align: center;
-            }
-            .signature-item {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
           </style>
         </head>
         <body>
@@ -371,8 +353,7 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
                     <td style={{fontWeight: 'bold'}}>{formatCurrency(totalAmount)}</td>
                   </tr>
                 </tfoot>
-                </table>
-              </div>
+              </table>
             </div>
 
             {/* Summary */}

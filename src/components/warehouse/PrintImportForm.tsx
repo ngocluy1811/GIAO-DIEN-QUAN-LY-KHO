@@ -81,6 +81,160 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
   const totalAmount = orderDetails.reduce((sum: number, detail: any) => sum + (detail.totalPrice || 0), 0);
   const totalAmountInWords = convertNumberToWords(Math.floor(totalAmount / 1000)) + ' nghìn đồng';
 
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    if (printWindow) {
+      const printContent = document.getElementById('print-content');
+      if (printContent) {
+        printWindow.document.write(`
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <title>PHIẾU NHẬP KHO</title>
+              <style>
+                * {
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+                }
+                body {
+                  font-family: 'Times New Roman', serif;
+                  font-size: 12px;
+                  line-height: 1.4;
+                  color: #000;
+                  background: white;
+                }
+                @page {
+                  margin: 1.5cm;
+                  size: A4;
+                }
+                .company-header {
+                  text-align: center;
+                  margin-bottom: 20px;
+                  border-bottom: 2px solid #000;
+                  padding-bottom: 15px;
+                }
+                .company-name {
+                  font-size: 18px;
+                  font-weight: bold;
+                  text-transform: uppercase;
+                  margin-bottom: 8px;
+                }
+                .company-info {
+                  font-size: 11px;
+                  line-height: 1.3;
+                }
+                .form-title {
+                  text-align: center;
+                  font-size: 16px;
+                  font-weight: bold;
+                  margin: 20px 0;
+                  text-transform: uppercase;
+                }
+                .order-info {
+                  display: grid;
+                  grid-template-columns: 1fr 1fr;
+                  gap: 15px;
+                  margin-bottom: 15px;
+                  font-size: 11px;
+                }
+                .order-info-left, .order-info-right {
+                  display: flex;
+                  flex-direction: column;
+                  gap: 5px;
+                }
+                .info-row {
+                  display: flex;
+                  justify-content: space-between;
+                }
+                .info-label {
+                  font-weight: bold;
+                }
+                .shipping-info {
+                  margin-bottom: 15px;
+                  font-size: 11px;
+                }
+                .shipping-grid {
+                  display: grid;
+                  grid-template-columns: repeat(3, 1fr);
+                  gap: 10px;
+                }
+                .products-table {
+                  width: 100%;
+                  border-collapse: collapse;
+                  margin-bottom: 15px;
+                  font-size: 10px;
+                }
+                .products-table th,
+                .products-table td {
+                  border: 1px solid #000;
+                  padding: 4px 6px;
+                  text-align: left;
+                }
+                .products-table th {
+                  background-color: #f0f0f0;
+                  font-weight: bold;
+                  text-align: center;
+                }
+                .products-table .text-right {
+                  text-align: right;
+                }
+                .total-section {
+                  background-color: #ffffcc;
+                  border: 1px solid #000;
+                  padding: 8px;
+                  margin-bottom: 15px;
+                  font-size: 11px;
+                }
+                .signature-section {
+                  margin-top: 30px;
+                  page-break-inside: avoid;
+                }
+                .signature-grid {
+                  display: grid;
+                  grid-template-columns: repeat(5, 1fr);
+                  gap: 15px;
+                  text-align: center;
+                }
+                .signature-item {
+                  border: 1px solid #ccc;
+                  padding: 10px 5px;
+                  min-height: 80px;
+                  display: flex;
+                  flex-direction: column;
+                  justify-content: space-between;
+                }
+                .signature-title {
+                  font-weight: bold;
+                  font-size: 11px;
+                  margin-bottom: 20px;
+                }
+                .signature-line {
+                  font-size: 10px;
+                  color: #666;
+                }
+                .print-date {
+                  text-align: right;
+                  margin-top: 20px;
+                  font-size: 11px;
+                }
+              </style>
+            </head>
+            <body>
+              ${printContent.innerHTML}
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+          printWindow.print();
+          printWindow.close();
+        }, 500);
+      }
+    }
+  };
+
   return (
     <>
       <style dangerouslySetInnerHTML={{
@@ -291,7 +445,7 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
             <h2 className="text-2xl font-bold text-gray-900 print:text-black">PHIẾU NHẬP KHO</h2>
             <div className="flex gap-2 print:hidden">
               <button
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
               >
                 🖨️ In phiếu
@@ -306,7 +460,7 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
           </div>
 
           {/* Print Content */}
-          <div className="p-6 print:bg-white print:text-black print-content">
+          <div id="print-content" className="p-6 print:bg-white print:text-black print-content">
             {/* Company Header */}
             <div className="company-header text-center mb-8">
               <div className="company-name text-2xl font-bold text-gray-900 mb-2">

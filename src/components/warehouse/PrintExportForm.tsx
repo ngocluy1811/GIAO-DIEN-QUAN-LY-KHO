@@ -89,69 +89,195 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
             * {
               -webkit-print-color-adjust: exact !important;
               color-adjust: exact !important;
+              margin: 0 !important;
+              padding: 0 !important;
             }
-            .print-break-inside-avoid {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
+            
+            body {
+              font-family: 'Times New Roman', serif !important;
+              font-size: 12px !important;
+              line-height: 1.4 !important;
+              color: #000 !important;
+              background: white !important;
             }
-            .print-min-h-screen {
-              min-height: 100vh !important;
+            
+            @page {
+              margin: 1.5cm !important;
+              size: A4 !important;
             }
-            .print-p-4 {
-              padding: 1rem !important;
+            
+            /* Hide all non-print elements */
+            .print\\:hidden {
+              display: none !important;
             }
-            .print-mt-6 {
-              margin-top: 1.5rem !important;
+            
+            /* Print content styling */
+            .print-content {
+              width: 100% !important;
+              max-width: none !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+              color: black !important;
             }
-            .print-pt-4 {
-              padding-top: 1rem !important;
+            
+            /* Company header */
+            .company-header {
+              text-align: center !important;
+              margin-bottom: 20px !important;
+              border-bottom: 2px solid #000 !important;
+              padding-bottom: 15px !important;
             }
-            .print-mb-6 {
-              margin-bottom: 1.5rem !important;
+            
+            .company-name {
+              font-size: 18px !important;
+              font-weight: bold !important;
+              text-transform: uppercase !important;
+              margin-bottom: 8px !important;
             }
-            .print-gap-2 {
-              gap: 0.5rem !important;
+            
+            .company-info {
+              font-size: 11px !important;
+              line-height: 1.3 !important;
             }
+            
+            /* Form title */
+            .form-title {
+              text-align: center !important;
+              font-size: 16px !important;
+              font-weight: bold !important;
+              margin: 20px 0 !important;
+              text-transform: uppercase !important;
+            }
+            
+            /* Order info */
+            .order-info {
+              display: grid !important;
+              grid-template-columns: 1fr 1fr !important;
+              gap: 15px !important;
+              margin-bottom: 15px !important;
+              font-size: 11px !important;
+            }
+            
+            .order-info-left, .order-info-right {
+              display: flex !important;
+              flex-direction: column !important;
+              gap: 5px !important;
+            }
+            
+            .info-row {
+              display: flex !important;
+              justify-content: space-between !important;
+            }
+            
+            .info-label {
+              font-weight: bold !important;
+            }
+            
+            /* Shipping info */
+            .shipping-info {
+              margin-bottom: 15px !important;
+              font-size: 11px !important;
+            }
+            
+            .shipping-grid {
+              display: grid !important;
+              grid-template-columns: repeat(3, 1fr) !important;
+              gap: 10px !important;
+            }
+            
+            /* Products table */
+            .products-table {
+              width: 100% !important;
+              border-collapse: collapse !important;
+              margin-bottom: 15px !important;
+              font-size: 10px !important;
+            }
+            
+            .products-table th,
+            .products-table td {
+              border: 1px solid #000 !important;
+              padding: 4px 6px !important;
+              text-align: left !important;
+            }
+            
+            .products-table th {
+              background-color: #f0f0f0 !important;
+              font-weight: bold !important;
+              text-align: center !important;
+            }
+            
+            .products-table .text-right {
+              text-align: right !important;
+            }
+            
+            /* Total section */
+            .total-section {
+              background-color: #ffffcc !important;
+              border: 1px solid #000 !important;
+              padding: 8px !important;
+              margin-bottom: 15px !important;
+              font-size: 11px !important;
+            }
+            
+            /* Signature section */
             .signature-section {
+              margin-top: 30px !important;
               page-break-inside: avoid !important;
-              break-inside: avoid !important;
-              margin-top: 1.5rem !important;
-              padding-top: 0.75rem !important;
-              border-top: 1px solid #d1d5db !important;
-              min-height: 120px !important;
             }
+            
             .signature-grid {
               display: grid !important;
               grid-template-columns: repeat(5, 1fr) !important;
-              gap: 1rem !important;
+              gap: 15px !important;
               text-align: center !important;
             }
+            
             .signature-item {
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
+              border: 1px solid #ccc !important;
+              padding: 10px 5px !important;
+              min-height: 80px !important;
+              display: flex !important;
+              flex-direction: column !important;
+              justify-content: space-between !important;
             }
-            @page {
-              margin: 1cm !important;
-              size: A4 !important;
+            
+            .signature-title {
+              font-weight: bold !important;
+              font-size: 11px !important;
+              margin-bottom: 20px !important;
             }
-            body {
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
+            
+            .signature-line {
+              font-size: 10px !important;
+              color: #666 !important;
             }
-            /* Hide modal overlay when printing */
+            
+            /* Date */
+            .print-date {
+              text-align: right !important;
+              margin-top: 20px !important;
+              font-size: 11px !important;
+            }
+            
+            /* Hide modal elements */
             .fixed.inset-0 {
               position: static !important;
               background: transparent !important;
             }
+            
             .overflow-y-auto {
               overflow: visible !important;
             }
+            
             .max-h-\\[90vh\\] {
               max-height: none !important;
             }
+            
             .shadow-xl {
               box-shadow: none !important;
             }
+            
             .rounded-lg {
               border-radius: 0 !important;
             }
@@ -180,87 +306,83 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
           </div>
 
           {/* Print Content */}
-          <div className="p-6 print:bg-white print:text-black print-p-4 print-min-h-screen">
+          <div className="p-6 print:bg-white print:text-black print-content">
             {/* Company Header */}
-            <div className="text-center mb-8 print-mb-6">
-              <div className="text-2xl font-bold text-gray-900 mb-2">
+            <div className="company-header text-center mb-8">
+              <div className="company-name text-2xl font-bold text-gray-900 mb-2">
                 {companyInfo?.companyName || "CÔNG TY TNHH AQUACHEM"}
               </div>
-              <div className="text-sm text-gray-600 mb-1">
+              <div className="company-info text-sm text-gray-600 mb-1">
                 MST: {companyInfo?.taxCode || "AQC"} | ĐT: {companyInfo?.phone || "0326302451"} | EMAIL: {companyInfo?.email || "vongocluy12345@gmail.com"}
               </div>
-              <div className="text-sm text-gray-600 mb-1">
+              <div className="company-info text-sm text-gray-600 mb-1">
                 ĐỊA CHỈ: {companyInfo?.address || "Thôn Phú Hà, Xã Mỹ Đức, Huyện Phù Mỹ, Tỉnh Bình Định"}
               </div>
-              <div className="text-sm text-gray-600 mb-4">
+              <div className="company-info text-sm text-gray-600 mb-4">
                 BỘ PHẬN: {companyInfo?.department || "Quản lý kho"}
               </div>
               
-              <div className="text-lg font-bold text-gray-900 mb-4">PHIẾU XUẤT KHO</div>
+              <div className="form-title text-lg font-bold text-gray-900 mb-4">PHIẾU XUẤT KHO</div>
               <div className="text-sm text-gray-600">
                 Mẫu số 01 - VT (Ban hành theo Thông tư số 133/2016/TT-BTC ngày 26/8/2016 của Bộ Tài chính)
               </div>
             </div>
 
             {/* Order Information */}
-            <div className="mb-6 print-mb-4">
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <span className="font-semibold">SỐ PHIẾU:</span> {order.orderNumber || 'N/A'}
+            <div className="order-info mb-6">
+              <div className="order-info-left">
+                <div className="info-row">
+                  <span className="info-label">SỐ PHIẾU:</span> {order.orderNumber || 'N/A'}
                 </div>
-                <div>
-                  <span className="font-semibold">NGÀY XUẤT:</span> {formatDate(order.orderDate)}
+                <div className="info-row">
+                  <span className="info-label">TÊN PHIẾU:</span> {order.orderName || 'N/A'}
                 </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <span className="font-semibold">TÊN PHIẾU:</span> {order.orderName || 'N/A'}
-                </div>
-                <div>
-                  <span className="font-semibold">KHO XUẤT:</span> {order.warehouseName || 'N/A'}
+                <div className="info-row">
+                  <span className="info-label">KHÁCH HÀNG:</span> {order.customerName || 'N/A'}
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div>
-                  <span className="font-semibold">KHÁCH HÀNG:</span> {order.customerName || 'N/A'}
+              <div className="order-info-right">
+                <div className="info-row">
+                  <span className="info-label">NGÀY XUẤT:</span> {formatDate(order.orderDate)}
                 </div>
-                <div>
-                  <span className="font-semibold">HÌNH THỨC TT:</span> {order.paymentMethod || 'N/A'}
+                <div className="info-row">
+                  <span className="info-label">KHO XUẤT:</span> {order.warehouseName || 'N/A'}
+                </div>
+                <div className="info-row">
+                  <span className="info-label">HÌNH THỨC TT:</span> {order.paymentMethod || 'N/A'}
                 </div>
               </div>
-
-              {/* Shipping Information - Compact Layout */}
-              {(order.containerNumber || order.vehiclePlateNumber || order.driverName || order.billOfLadingNumber || order.totalWeight) && (
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-gray-900 mb-2">THÔNG TIN VẬN CHUYỂN</h3>
-                  <div className="grid grid-cols-3 gap-2 text-sm">
-                    {order.billOfLadingNumber && (
-                      <div><span className="font-medium">Mã VC:</span> {order.billOfLadingNumber}</div>
-                    )}
-                    {order.containerNumber && (
-                      <div><span className="font-medium">Container:</span> {order.containerNumber}</div>
-                    )}
-                    {order.vehiclePlateNumber && (
-                      <div><span className="font-medium">Biển số:</span> {order.vehiclePlateNumber}</div>
-                    )}
-                    {order.driverName && (
-                      <div><span className="font-medium">Tài xế:</span> {order.driverName}</div>
-                    )}
-                    {order.totalWeight && (
-                      <div><span className="font-medium">Trọng lượng:</span> {order.totalWeight} kg</div>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
+            {/* Shipping Information */}
+            {(order.containerNumber || order.vehiclePlateNumber || order.driverName || order.billOfLadingNumber || order.totalWeight) && (
+              <div className="shipping-info mb-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-2">THÔNG TIN VẬN CHUYỂN</h3>
+                <div className="shipping-grid">
+                  {order.billOfLadingNumber && (
+                    <div><span className="font-medium">Mã VC:</span> {order.billOfLadingNumber}</div>
+                  )}
+                  {order.containerNumber && (
+                    <div><span className="font-medium">Container:</span> {order.containerNumber}</div>
+                  )}
+                  {order.vehiclePlateNumber && (
+                    <div><span className="font-medium">Biển số:</span> {order.vehiclePlateNumber}</div>
+                  )}
+                  {order.driverName && (
+                    <div><span className="font-medium">Tài xế:</span> {order.driverName}</div>
+                  )}
+                  {order.totalWeight && (
+                    <div><span className="font-medium">Trọng lượng:</span> {order.totalWeight} kg</div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Products Table */}
-            <div className="mb-4 print-mb-3">
+            <div className="mb-4">
               <h3 className="text-sm font-semibold text-gray-900 mb-2">DANH SÁCH HÀNG HÓA</h3>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-gray-300 text-xs">
+                <table className="products-table w-full border-collapse border border-gray-300 text-xs">
                   <thead>
                     <tr className="bg-gray-50">
                       <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">STT</th>
@@ -283,7 +405,7 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
                           <td className="border border-gray-300 px-2 py-1 text-xs">{detail.cellName || 'N/A'}</td>
                           <td className="border border-gray-300 px-2 py-1 text-xs">{detail.unit || 'kg'}</td>
                           <td className="border border-gray-300 px-2 py-1 text-xs text-right">{detail.quantity || 0}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs text-right">{formatCurrency(detail.unitPrice || 0)}</td>
+                          <td className="border border-gray-300 px-2 py-1 text-xs text-right">{formatCurrency((detail.totalPrice || 0) / (detail.quantity || 1))}</td>
                           <td className="border border-gray-300 px-2 py-1 text-xs text-right font-semibold">{formatCurrency(detail.totalPrice || 0)}</td>
                         </tr>
                       ))
@@ -310,46 +432,44 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
             </div>
 
             {/* Summary */}
-            <div className="mb-6 print-mb-4">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <div className="mb-2">
-                  <span className="font-semibold">Tổng số tiền (viết bằng chữ):</span> {totalAmountInWords}
-                </div>
-                {order.notes && (
-                  <div className="mb-2">
-                    <span className="font-semibold">Ghi chú:</span> {order.notes}
-                  </div>
-                )}
+            <div className="total-section mb-6">
+              <div className="mb-2">
+                <span className="font-semibold">Tổng số tiền (viết bằng chữ):</span> {totalAmountInWords}
               </div>
+              {order.notes && (
+                <div className="mb-2">
+                  <span className="font-semibold">Ghi chú:</span> {order.notes}
+                </div>
+              )}
             </div>
 
             {/* Signatures */}
-            <div className="signature-section mt-8 border-t border-gray-300 pt-6">
-              <div className="signature-grid grid grid-cols-5 gap-4 text-center">
+            <div className="signature-section">
+              <div className="signature-grid">
                 <div className="signature-item">
-                  <div className="font-semibold mb-8">Người lập phiếu</div>
-                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
+                  <div className="signature-title">Người lập phiếu</div>
+                  <div className="signature-line">(Ký, họ tên)</div>
                 </div>
                 <div className="signature-item">
-                  <div className="font-semibold mb-8">Người nhận hàng</div>
-                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
+                  <div className="signature-title">Người nhận hàng</div>
+                  <div className="signature-line">(Ký, họ tên)</div>
                 </div>
                 <div className="signature-item">
-                  <div className="font-semibold mb-8">Thủ kho</div>
-                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
+                  <div className="signature-title">Thủ kho</div>
+                  <div className="signature-line">(Ký, họ tên)</div>
                 </div>
                 <div className="signature-item">
-                  <div className="font-semibold mb-8">Kế toán trưởng</div>
-                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
+                  <div className="signature-title">Kế toán trưởng</div>
+                  <div className="signature-line">(Ký, họ tên)</div>
                 </div>
                 <div className="signature-item">
-                  <div className="font-semibold mb-8">Giám đốc</div>
-                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
+                  <div className="signature-title">Giám đốc</div>
+                  <div className="signature-line">(Ký, họ tên)</div>
                 </div>
               </div>
             </div>
 
-            <div className="text-center mt-8 text-sm text-gray-600">
+            <div className="print-date">
               Ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}
             </div>
           </div>

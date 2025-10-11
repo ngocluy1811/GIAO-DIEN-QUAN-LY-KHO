@@ -138,15 +138,32 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
+            /* Hide modal overlay when printing */
+            .fixed.inset-0 {
+              position: static !important;
+              background: transparent !important;
+            }
+            .overflow-y-auto {
+              overflow: visible !important;
+            }
+            .max-h-\\[90vh\\] {
+              max-height: none !important;
+            }
+            .shadow-xl {
+              box-shadow: none !important;
+            }
+            .rounded-lg {
+              border-radius: 0 !important;
+            }
           }
         `
       }} />
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 print:relative print:inset-auto print:bg-transparent print:flex-none print:justify-start">
+        <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto print:shadow-none print:rounded-none print:max-w-none print:w-full print:mx-0 print:max-h-none print:overflow-visible">
           {/* Header */}
-          <div className="flex justify-between items-center p-6 border-b">
-            <h2 className="text-2xl font-bold text-gray-900">PHIẾU XUẤT KHO</h2>
-            <div className="flex gap-2">
+          <div className="flex justify-between items-center p-6 border-b print:border-b-2 print:border-black">
+            <h2 className="text-2xl font-bold text-gray-900 print:text-black">PHIẾU XUẤT KHO</h2>
+            <div className="flex gap-2 print:hidden">
               <button
                 onClick={() => window.print()}
                 className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"

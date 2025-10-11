@@ -81,91 +81,83 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
   const totalAmount = orderDetails.reduce((sum: number, detail: any) => sum + (detail.totalPrice || 0), 0);
   const totalAmountInWords = convertNumberToWords(Math.floor(totalAmount / 1000)) + ' nghìn đồng';
 
-  return (
-    <>
-      <style dangerouslySetInnerHTML={{
-        __html: `
-          @media print {
-            * {
-              -webkit-print-color-adjust: exact !important;
-              color-adjust: exact !important;
-            }
-            .print-break-inside-avoid {
-              break-inside: avoid !important;
-              page-break-inside: avoid !important;
-            }
-            .print-min-h-screen {
-              min-height: 100vh !important;
-            }
-            .print-p-4 {
-              padding: 1rem !important;
-            }
-            .print-mt-6 {
-              margin-top: 1.5rem !important;
-            }
-            .print-pt-4 {
-              padding-top: 1rem !important;
-            }
-            .print-mb-6 {
-              margin-bottom: 1.5rem !important;
-            }
-            .print-gap-2 {
-              gap: 0.5rem !important;
-            }
-            .signature-section {
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
-              margin-top: 1.5rem !important;
-              padding-top: 0.75rem !important;
-              border-top: 1px solid #d1d5db !important;
-              min-height: 120px !important;
-            }
-            .signature-grid {
-              display: grid !important;
-              grid-template-columns: repeat(5, 1fr) !important;
-              gap: 1rem !important;
-              text-align: center !important;
-            }
-            .signature-item {
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
-            }
+  const handlePrint = () => {
+    // Create a new window for printing
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    // Get the print content
+    const printContent = document.getElementById('print-content');
+    if (!printContent) return;
+
+    // Create the print HTML
+    const printHTML = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Phiếu xuất kho</title>
+          <style>
             @page {
-              margin: 1cm !important;
-              size: A4 !important;
+              margin: 1cm;
+              size: A4;
             }
             body {
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
+              font-family: Arial, sans-serif;
+              margin: 0;
+              padding: 0;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
             }
-            /* Hide modal overlay when printing */
-            .fixed.inset-0 {
-              position: static !important;
-              background: transparent !important;
+            .print-content {
+              width: 100%;
+              max-width: none;
             }
-            .overflow-y-auto {
-              overflow: visible !important;
+            .signature-section {
+              page-break-inside: avoid;
+              break-inside: avoid;
+              margin-top: 1.5rem;
+              padding-top: 0.75rem;
+              border-top: 1px solid #d1d5db;
+              min-height: 120px;
             }
-            .max-h-\\[90vh\\] {
-              max-height: none !important;
+            .signature-grid {
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              gap: 1rem;
+              text-align: center;
             }
-            .shadow-xl {
-              box-shadow: none !important;
+            .signature-item {
+              page-break-inside: avoid;
+              break-inside: avoid;
             }
-            .rounded-lg {
-              border-radius: 0 !important;
-            }
-          }
-        `
-      }} />
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 print:relative print:inset-auto print:bg-transparent print:flex-none print:justify-start">
-        <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto print:shadow-none print:rounded-none print:max-w-none print:w-full print:mx-0 print:max-h-none print:overflow-visible">
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(printHTML);
+    printWindow.document.close();
+    
+    // Wait for content to load then print
+    printWindow.onload = () => {
+      printWindow.print();
+      printWindow.close();
+    };
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
           {/* Header */}
           <div className="flex justify-between items-center p-6 border-b print:border-b-2 print:border-black">
             <h2 className="text-2xl font-bold text-gray-900 print:text-black">PHIẾU XUẤT KHO</h2>
             <div className="flex gap-2 print:hidden">
               <button
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
               >
                 🖨️ In phiếu
@@ -180,7 +172,7 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
           </div>
 
           {/* Print Content */}
-          <div className="p-6 print:bg-white print:text-black print-p-4 print-min-h-screen">
+          <div id="print-content" className="p-6 print:bg-white print:text-black print-p-4 print-min-h-screen">
             {/* Company Header */}
             <div className="text-center mb-8 print-mb-6">
               <div className="text-2xl font-bold text-gray-900 mb-2">

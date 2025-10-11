@@ -377,7 +377,6 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
                 </div>
               </div>
             )}
-            </div>
 
             {/* Products Table */}
             <div className="mb-4">

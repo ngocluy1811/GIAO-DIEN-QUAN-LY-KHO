@@ -845,14 +845,11 @@ const buttonVisibilityMap: Record<string, string[]> = {
   // Leave Request Management buttons
   btn_add_leave_request: ['create_leave_requests'],
   btn_edit_leave_request: ['edit_leave_requests'],
-  btn_approve_leave_request: ['approve_leave_requests'],
-  btn_reject_leave_request: ['reject_leave_requests'],
   btn_cancel_leave_request: ['cancel_leave_requests'],
   
   // Attendance Management buttons
   btn_clock_in: ['create_attendance'],
   btn_clock_out: ['create_attendance'],
-  btn_edit_attendance: ['edit_attendance'],
   btn_approve_attendance: ['approve_attendance'],
   btn_reject_attendance: ['reject_attendance'],
   
@@ -862,7 +859,6 @@ const buttonVisibilityMap: Record<string, string[]> = {
   btn_edit_cell: ['edit_warehouse'],
   btn_delete_cell: ['delete_warehouse'],
   btn_transfer_from_cell: ['transfer_goods'],
-  btn_empty_cell: ['empty_cell'],
   
   // Inventory Check buttons
   btn_start_inventory_check: ['initiate_inventory_check'],
@@ -896,11 +892,7 @@ const buttonVisibilityMap: Record<string, string[]> = {
   btn_reset: ['all'],
   btn_clear: ['all'],
   btn_search: ['all'],
-  btn_filter: ['all'],
   btn_sort: ['all'],
-  btn_refresh: ['all'],
-  btn_export: ['all'],
-  btn_import: ['all'],
   btn_print: ['all'],
   btn_download: ['all'],
   btn_upload: ['all']

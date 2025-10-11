@@ -462,123 +462,149 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
           {/* Print Content */}
           <div id="print-content" className="p-6 print:bg-white print:text-black print-content">
             {/* Company Header */}
-            <div className="company-header text-center mb-8">
-              <div className="company-name text-2xl font-bold text-gray-900 mb-2">
+            <div className="text-center mb-8 border-b-2 border-gray-300 pb-6">
+              <div className="text-2xl font-bold text-gray-900 mb-4 uppercase">
                 {companyInfo?.companyName || "CÔNG TY TNHH AQUACHEM"}
               </div>
-              <div className="company-info text-sm text-gray-600 mb-1">
-                MST: {companyInfo?.taxCode || "AQC"} | ĐT: {companyInfo?.phone || "0326302451"} | EMAIL: {companyInfo?.email || "vongocluy12345@gmail.com"}
+              <div className="text-sm text-gray-600 mb-2">
+                <span className="font-semibold">MST:</span> {companyInfo?.taxCode || "AQC"} | 
+                <span className="font-semibold"> ĐT:</span> {companyInfo?.phone || "0326302451"} | 
+                <span className="font-semibold"> EMAIL:</span> {companyInfo?.email || "vongocluy12345@gmail.com"}
               </div>
-              <div className="company-info text-sm text-gray-600 mb-1">
-                ĐỊA CHỈ: {companyInfo?.address || "Thôn Phú Hà, Xã Mỹ Đức, Huyện Phù Mỹ, Tỉnh Bình Định"}
+              <div className="text-sm text-gray-600 mb-2">
+                <span className="font-semibold">ĐỊA CHỈ:</span> {companyInfo?.address || "Thôn Phú Hà, Xã Mỹ Đức, Huyện Phù Mỹ, Tỉnh Bình Định"}
               </div>
-              <div className="company-info text-sm text-gray-600 mb-4">
-                BỘ PHẬN: {companyInfo?.department || "Quản lý kho"}
+              <div className="text-sm text-gray-600 mb-4">
+                <span className="font-semibold">BỘ PHẬN:</span> {companyInfo?.department || "Quản lý kho"}
               </div>
               
-              <div className="form-title text-lg font-bold text-gray-900 mb-4">PHIẾU NHẬP KHO</div>
-              <div className="text-sm text-gray-600">
+              <div className="text-xl font-bold text-gray-900 mb-2 uppercase">PHIẾU NHẬP KHO</div>
+              <div className="text-xs text-gray-500">
                 Mẫu số 01 - VT (Ban hành theo Thông tư số 133/2016/TT-BTC ngày 26/8/2016 của Bộ Tài chính)
               </div>
             </div>
 
             {/* Order Information */}
-            <div className="order-info mb-6">
-              <div className="order-info-left">
-                <div className="info-row">
-                  <span className="info-label">SỐ PHIẾU:</span> {order.orderNumber || 'N/A'}
+            <div className="mb-6 bg-gray-50 p-4 rounded-lg">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">THÔNG TIN ĐƠN HÀNG</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">SỐ PHIẾU:</span>
+                    <span className="text-gray-900 font-medium">{order.orderNumber || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">TÊN PHIẾU:</span>
+                    <span className="text-gray-900 font-medium">{order.orderName || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">NHÀ CUNG CẤP:</span>
+                    <span className="text-gray-900 font-medium">{order.supplierName || 'N/A'}</span>
+                  </div>
                 </div>
-                <div className="info-row">
-                  <span className="info-label">TÊN PHIẾU:</span> {order.orderName || 'N/A'}
-                </div>
-                <div className="info-row">
-                  <span className="info-label">NHÀ CUNG CẤP:</span> {order.supplierName || 'N/A'}
-                </div>
-              </div>
-              <div className="order-info-right">
-                <div className="info-row">
-                  <span className="info-label">NGÀY NHẬP:</span> {formatDate(order.orderDate)}
-                </div>
-                <div className="info-row">
-                  <span className="info-label">KHO NHẬP:</span> {order.warehouseName || 'N/A'}
-                </div>
-                <div className="info-row">
-                  <span className="info-label">HÌNH THỨC TT:</span> {order.paymentMethod || 'N/A'}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">NGÀY NHẬP:</span>
+                    <span className="text-gray-900 font-medium">{formatDate(order.orderDate)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">KHO NHẬP:</span>
+                    <span className="text-gray-900 font-medium">{order.warehouseName || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">HÌNH THỨC TT:</span>
+                    <span className="text-gray-900 font-medium">{order.paymentMethod || 'N/A'}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Shipping Information */}
             {(order.containerNumber || order.vehiclePlateNumber || order.driverName || order.billOfLadingNumber || order.totalWeight) && (
-              <div className="shipping-info mb-4">
-                <h3 className="text-sm font-semibold text-gray-900 mb-2">THÔNG TIN VẬN CHUYỂN</h3>
-                <div className="shipping-grid">
+              <div className="mb-6 bg-blue-50 p-4 rounded-lg">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-blue-300 pb-2">THÔNG TIN VẬN CHUYỂN</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {order.billOfLadingNumber && (
-                    <div><span className="font-medium">Mã VC:</span> {order.billOfLadingNumber}</div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-gray-700">Mã VC:</span>
+                      <span className="text-gray-900 font-medium">{order.billOfLadingNumber}</span>
+                    </div>
                   )}
                   {order.containerNumber && (
-                    <div><span className="font-medium">Container:</span> {order.containerNumber}</div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-gray-700">Container:</span>
+                      <span className="text-gray-900 font-medium">{order.containerNumber}</span>
+                    </div>
                   )}
                   {order.vehiclePlateNumber && (
-                    <div><span className="font-medium">Biển số:</span> {order.vehiclePlateNumber}</div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-gray-700">Biển số:</span>
+                      <span className="text-gray-900 font-medium">{order.vehiclePlateNumber}</span>
+                    </div>
                   )}
                   {order.driverName && (
-                    <div><span className="font-medium">Tài xế:</span> {order.driverName}</div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-gray-700">Tài xế:</span>
+                      <span className="text-gray-900 font-medium">{order.driverName}</span>
+                    </div>
                   )}
                   {order.totalWeight && (
-                    <div><span className="font-medium">Trọng lượng:</span> {order.totalWeight} kg</div>
+                    <div className="flex justify-between items-center">
+                      <span className="font-semibold text-gray-700">Trọng lượng:</span>
+                      <span className="text-gray-900 font-medium">{order.totalWeight} kg</span>
+                    </div>
                   )}
                 </div>
               </div>
             )}
 
             {/* Products Table */}
-            <div className="mb-4">
-              <h3 className="text-sm font-semibold text-gray-900 mb-2">DANH SÁCH HÀNG HÓA</h3>
-              <div className="overflow-x-auto">
-                <table className="products-table w-full border-collapse border border-gray-300 text-xs">
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">DANH SÁCH HÀNG HÓA</h3>
+              <div className="overflow-x-auto bg-white rounded-lg shadow-sm border border-gray-200">
+                <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="bg-gray-50">
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">STT</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Tên sản phẩm</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Mã lô</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Vị trí</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Đơn vị</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Số lượng</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Đơn giá</th>
-                      <th className="border border-gray-300 px-2 py-1 text-left font-semibold text-xs">Thành tiền</th>
+                    <tr className="bg-gray-100">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 border-b border-gray-200">STT</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 border-b border-gray-200">Tên sản phẩm</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 border-b border-gray-200">Mã lô</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 border-b border-gray-200">Vị trí</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700 border-b border-gray-200">Đơn vị</th>
+                      <th className="px-4 py-3 text-right font-semibold text-gray-700 border-b border-gray-200">Số lượng</th>
+                      <th className="px-4 py-3 text-right font-semibold text-gray-700 border-b border-gray-200">Đơn giá</th>
+                      <th className="px-4 py-3 text-right font-semibold text-gray-700 border-b border-gray-200">Thành tiền</th>
                     </tr>
                   </thead>
                   <tbody>
                     {orderDetails.length > 0 ? (
                       orderDetails.map((detail: any, index: number) => (
-                        <tr key={index}>
-                          <td className="border border-gray-300 px-2 py-1 text-xs">{index + 1}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs">{detail.productName || 'N/A'}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs">{detail.batchNumber || 'N/A'}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs">{detail.cellName || 'N/A'}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs">{detail.unit || 'kg'}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs text-right">{detail.quantity || 0}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs text-right">{formatCurrency((detail.totalPrice || 0) / (detail.quantity || 1))}</td>
-                          <td className="border border-gray-300 px-2 py-1 text-xs text-right font-semibold">{formatCurrency(detail.totalPrice || 0)}</td>
+                        <tr key={index} className="hover:bg-gray-50 border-b border-gray-200">
+                          <td className="px-4 py-3 text-gray-900 font-medium">{index + 1}</td>
+                          <td className="px-4 py-3 text-gray-900">{detail.productName || 'N/A'}</td>
+                          <td className="px-4 py-3 text-gray-900">{detail.batchNumber || 'N/A'}</td>
+                          <td className="px-4 py-3 text-gray-900">{detail.cellName || 'N/A'}</td>
+                          <td className="px-4 py-3 text-gray-900">{detail.unit || 'kg'}</td>
+                          <td className="px-4 py-3 text-right text-gray-900 font-medium">{detail.quantity || 0}</td>
+                          <td className="px-4 py-3 text-right text-gray-900 font-medium">{formatCurrency((detail.totalPrice || 0) / (detail.quantity || 1))}</td>
+                          <td className="px-4 py-3 text-right text-gray-900 font-semibold">{formatCurrency(detail.totalPrice || 0)}</td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={8} className="border border-gray-300 px-2 py-1 text-center text-gray-500 text-xs">
+                        <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
                           Chưa có sản phẩm nào
                         </td>
                       </tr>
                     )}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-gray-100 font-bold">
-                      <td colSpan={5} className="border border-gray-300 px-2 py-1 text-center text-xs">TỔNG CỘNG</td>
-                      <td className="border border-gray-300 px-2 py-1 text-right text-xs">
+                    <tr className="bg-gray-100 font-bold border-t-2 border-gray-300">
+                      <td colSpan={5} className="px-4 py-3 text-center text-gray-900">TỔNG CỘNG</td>
+                      <td className="px-4 py-3 text-right text-gray-900">
                         {orderDetails.reduce((sum: number, detail: any) => sum + (detail.quantity || 0), 0)}
                       </td>
-                      <td className="border border-gray-300 px-2 py-1"></td>
-                      <td className="border border-gray-300 px-2 py-1 text-right text-xs">{formatCurrency(totalAmount)}</td>
+                      <td className="px-4 py-3"></td>
+                      <td className="px-4 py-3 text-right text-gray-900">{formatCurrency(totalAmount)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -586,44 +612,50 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
             </div>
 
             {/* Summary */}
-            <div className="total-section mb-6">
-              <div className="mb-2">
-                <span className="font-semibold">Tổng số tiền (viết bằng chữ):</span> {totalAmountInWords}
-              </div>
-              {order.notes && (
-                <div className="mb-2">
-                  <span className="font-semibold">Ghi chú:</span> {order.notes}
+            <div className="mb-6 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-yellow-300 pb-2">TỔNG KẾT</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-semibold text-gray-700">Tổng số tiền (viết bằng chữ):</span>
+                  <span className="text-gray-900 font-medium">{totalAmountInWords}</span>
                 </div>
-              )}
+                {order.notes && (
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-gray-700">Ghi chú:</span>
+                    <span className="text-gray-900 font-medium">{order.notes}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Signatures */}
-            <div className="signature-section">
-              <div className="signature-grid">
-                <div className="signature-item">
-                  <div className="signature-title">Người lập phiếu</div>
-                  <div className="signature-line">(Ký, họ tên)</div>
+            <div className="mb-6 bg-gray-50 p-4 rounded-lg">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">CHỮ KÝ</h3>
+              <div className="grid grid-cols-5 gap-4">
+                <div className="text-center p-3 border border-gray-300 rounded-lg bg-white">
+                  <div className="font-semibold text-gray-900 mb-4">Người lập phiếu</div>
+                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
                 </div>
-                <div className="signature-item">
-                  <div className="signature-title">Người giao hàng</div>
-                  <div className="signature-line">(Ký, họ tên)</div>
+                <div className="text-center p-3 border border-gray-300 rounded-lg bg-white">
+                  <div className="font-semibold text-gray-900 mb-4">Người giao hàng</div>
+                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
                 </div>
-                <div className="signature-item">
-                  <div className="signature-title">Thủ kho</div>
-                  <div className="signature-line">(Ký, họ tên)</div>
+                <div className="text-center p-3 border border-gray-300 rounded-lg bg-white">
+                  <div className="font-semibold text-gray-900 mb-4">Thủ kho</div>
+                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
                 </div>
-                <div className="signature-item">
-                  <div className="signature-title">Kế toán trưởng</div>
-                  <div className="signature-line">(Ký, họ tên)</div>
+                <div className="text-center p-3 border border-gray-300 rounded-lg bg-white">
+                  <div className="font-semibold text-gray-900 mb-4">Kế toán trưởng</div>
+                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
                 </div>
-                <div className="signature-item">
-                  <div className="signature-title">Giám đốc</div>
-                  <div className="signature-line">(Ký, họ tên)</div>
+                <div className="text-center p-3 border border-gray-300 rounded-lg bg-white">
+                  <div className="font-semibold text-gray-900 mb-4">Giám đốc</div>
+                  <div className="text-sm text-gray-600">(Ký, họ tên)</div>
                 </div>
               </div>
             </div>
 
-            <div className="print-date">
+            <div className="text-right text-sm text-gray-600 italic">
               Ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}
             </div>
           </div>

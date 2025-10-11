@@ -462,97 +462,71 @@ const PrintExportForm: React.FC<PrintExportFormProps> = ({ order, onClose }) => 
           {/* Print Content */}
           <div id="print-content" className="p-6 print:bg-white print:text-black print-content">
             {/* Company Header */}
-            <div className="text-center mb-8 border-b-2 border-gray-300 pb-6">
-              <div className="text-2xl font-bold text-gray-900 mb-4 uppercase">
+            <div className="company-header text-center mb-8">
+              <div className="company-name text-2xl font-bold text-gray-900 mb-2">
                 {companyInfo?.companyName || "CÔNG TY TNHH AQUACHEM"}
               </div>
-              <div className="text-sm text-gray-600 mb-2">
-                <span className="font-semibold">MST:</span> {companyInfo?.taxCode || "AQC"} | 
-                <span className="font-semibold"> ĐT:</span> {companyInfo?.phone || "0326302451"} | 
-                <span className="font-semibold"> EMAIL:</span> {companyInfo?.email || "vongocluy12345@gmail.com"}
+              <div className="company-info text-sm text-gray-600 mb-1">
+                MST: {companyInfo?.taxCode || "AQC"} | ĐT: {companyInfo?.phone || "0326302451"} | EMAIL: {companyInfo?.email || "vongocluy12345@gmail.com"}
               </div>
-              <div className="text-sm text-gray-600 mb-2">
-                <span className="font-semibold">ĐỊA CHỈ:</span> {companyInfo?.address || "Thôn Phú Hà, Xã Mỹ Đức, Huyện Phù Mỹ, Tỉnh Bình Định"}
+              <div className="company-info text-sm text-gray-600 mb-1">
+                ĐỊA CHỈ: {companyInfo?.address || "Thôn Phú Hà, Xã Mỹ Đức, Huyện Phù Mỹ, Tỉnh Bình Định"}
               </div>
-              <div className="text-sm text-gray-600 mb-4">
-                <span className="font-semibold">BỘ PHẬN:</span> {companyInfo?.department || "Quản lý kho"}
+              <div className="company-info text-sm text-gray-600 mb-4">
+                BỘ PHẬN: {companyInfo?.department || "Quản lý kho"}
               </div>
               
-              <div className="text-xl font-bold text-gray-900 mb-2 uppercase">PHIẾU XUẤT KHO</div>
-              <div className="text-xs text-gray-500">
+              <div className="form-title text-lg font-bold text-gray-900 mb-4">PHIẾU XUẤT KHO</div>
+              <div className="text-sm text-gray-600">
                 Mẫu số 01 - VT (Ban hành theo Thông tư số 133/2016/TT-BTC ngày 26/8/2016 của Bộ Tài chính)
               </div>
             </div>
 
             {/* Order Information */}
-            <div className="mb-6 bg-gray-50 p-4 rounded-lg">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-300 pb-2">THÔNG TIN ĐƠN HÀNG</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">SỐ PHIẾU:</span>
-                    <span className="text-gray-900 font-medium">{order.orderNumber || 'N/A'}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">TÊN PHIẾU:</span>
-                    <span className="text-gray-900 font-medium">{order.orderName || 'N/A'}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">KHÁCH HÀNG:</span>
-                    <span className="text-gray-900 font-medium">{order.customerName || 'N/A'}</span>
-                  </div>
+            <div className="order-info mb-6">
+              <div className="order-info-left">
+                <div className="info-row">
+                  <span className="info-label">SỐ PHIẾU:</span> {order.orderNumber || 'N/A'}
                 </div>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">NGÀY XUẤT:</span>
-                    <span className="text-gray-900 font-medium">{formatDate(order.orderDate)}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">KHO XUẤT:</span>
-                    <span className="text-gray-900 font-medium">{order.warehouseName || 'N/A'}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold text-gray-700">HÌNH THỨC TT:</span>
-                    <span className="text-gray-900 font-medium">{order.paymentMethod || 'N/A'}</span>
-                  </div>
+                <div className="info-row">
+                  <span className="info-label">TÊN PHIẾU:</span> {order.orderName || 'N/A'}
+                </div>
+                <div className="info-row">
+                  <span className="info-label">KHÁCH HÀNG:</span> {order.customerName || 'N/A'}
+                </div>
+              </div>
+              <div className="order-info-right">
+                <div className="info-row">
+                  <span className="info-label">NGÀY XUẤT:</span> {formatDate(order.orderDate)}
+                </div>
+                <div className="info-row">
+                  <span className="info-label">KHO XUẤT:</span> {order.warehouseName || 'N/A'}
+                </div>
+                <div className="info-row">
+                  <span className="info-label">HÌNH THỨC TT:</span> {order.paymentMethod || 'N/A'}
                 </div>
               </div>
             </div>
 
             {/* Shipping Information */}
             {(order.containerNumber || order.vehiclePlateNumber || order.driverName || order.billOfLadingNumber || order.totalWeight) && (
-              <div className="mb-6 bg-blue-50 p-4 rounded-lg">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4 border-b border-blue-300 pb-2">THÔNG TIN VẬN CHUYỂN</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="shipping-info mb-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-2">THÔNG TIN VẬN CHUYỂN</h3>
+                <div className="shipping-grid">
                   {order.billOfLadingNumber && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-700">Mã VC:</span>
-                      <span className="text-gray-900 font-medium">{order.billOfLadingNumber}</span>
-                    </div>
+                    <div><span className="font-medium">Mã VC:</span> {order.billOfLadingNumber}</div>
                   )}
                   {order.containerNumber && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-700">Container:</span>
-                      <span className="text-gray-900 font-medium">{order.containerNumber}</span>
-                    </div>
+                    <div><span className="font-medium">Container:</span> {order.containerNumber}</div>
                   )}
                   {order.vehiclePlateNumber && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-700">Biển số:</span>
-                      <span className="text-gray-900 font-medium">{order.vehiclePlateNumber}</span>
-                    </div>
+                    <div><span className="font-medium">Biển số:</span> {order.vehiclePlateNumber}</div>
                   )}
                   {order.driverName && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-700">Tài xế:</span>
-                      <span className="text-gray-900 font-medium">{order.driverName}</span>
-                    </div>
+                    <div><span className="font-medium">Tài xế:</span> {order.driverName}</div>
                   )}
                   {order.totalWeight && (
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-700">Trọng lượng:</span>
-                      <span className="text-gray-900 font-medium">{order.totalWeight} kg</span>
-                    </div>
+                    <div><span className="font-medium">Trọng lượng:</span> {order.totalWeight} kg</div>
                   )}
                 </div>
               </div>

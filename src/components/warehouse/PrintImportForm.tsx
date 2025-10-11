@@ -146,7 +146,7 @@ const PrintImportForm: React.FC<PrintImportFormProps> = ({ order, onClose }) => 
           {/* Header */}
           <div className="flex justify-between items-center p-6 border-b">
             <h2 className="text-2xl font-bold text-gray-900">PHIẾU NHẬP KHO</h2>
-            <div className="flex gap-2">
+            <div className="flex gap-2 print:hidden">
               <button
                 onClick={() => window.print()}
                 className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"

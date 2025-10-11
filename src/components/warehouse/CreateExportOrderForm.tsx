@@ -492,7 +492,7 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
             <h3 className="text-lg font-medium text-gray-900">Tạo phiếu xuất mới</h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-gray-600 print:hidden"
             >
               <XIcon className="h-6 w-6" />
             </button>
@@ -909,7 +909,7 @@ const CreateExportOrderForm: React.FC<CreateExportOrderFormProps> = ({
           </div>
 
           {/* Modal Actions */}
-          <div className="flex justify-end space-x-3 mt-6">
+          <div className="flex justify-end space-x-3 mt-6 print:hidden">
             <button
               onClick={onClose}
               className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500"

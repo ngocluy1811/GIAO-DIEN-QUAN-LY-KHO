@@ -189,7 +189,8 @@ const ProductsWithAPI: React.FC = () => {
   const loadCompanies = async () => {
     try {
       const response = await apiService.get('/companies') as any;
-      setCompanies(response.companies || response || []);
+      console.log('Companies response:', response);
+      setCompanies(response.data || response.companies || response || []);
     } catch (error) {
       console.error('Error loading companies:', error);
       setCompanies([]);
@@ -211,7 +212,8 @@ const ProductsWithAPI: React.FC = () => {
   const loadProductBatches = async () => {
     try {
       const response = await apiService.get('/productbatches?page=1&pageSize=1000') as any;
-      setProductBatches(response.batches || response || []);
+      console.log('Product batches response:', response);
+      setProductBatches(response.data || response.batches || response || []);
     } catch (error) {
       console.error('Error loading product batches:', error);
       setProductBatches([]);

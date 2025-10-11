@@ -256,10 +256,10 @@ const ProductsWithAPI: React.FC = () => {
       const products = allProducts.products || [];
       
       const requestData = {
-        Products: products.map((product: any) => ({
+        Products: Array.isArray(products) ? products.map((product: any) => ({
           ProductId: product.id,
           Quantity: 1 // Default quantity for calculation
-        }))
+        })) : []
       };
       
       const response = await apiService.post('/products/calculate-export-prices', requestData) as any;
@@ -489,7 +489,7 @@ const ProductsWithAPI: React.FC = () => {
       }
 
       // Prepare data for export
-      const exportData = productsToExport.map(product => ({
+      const exportData = Array.isArray(productsToExport) ? productsToExport.map(product => ({
         'Mã sản phẩm': product.productCode,
         'Tên sản phẩm': product.productName,
         'Mô tả': product.description || '',
@@ -507,7 +507,7 @@ const ProductsWithAPI: React.FC = () => {
         'Trạng thái': getStatusText(product.status),
         'Ngày tạo': new Date(product.createdAt).toLocaleDateString('vi-VN'),
         'Cập nhật': product.updatedAt ? new Date(product.updatedAt).toLocaleDateString('vi-VN') : ''
-      }));
+      })) : [];
 
       // Create workbook and worksheet
       const wb = XLSX.utils.book_new();
@@ -810,7 +810,7 @@ const ProductsWithAPI: React.FC = () => {
                 onChange={e => setCategoryFilter(e.target.value)}
           >
             <option value="all">Tất cả danh mục</option>
-                {categories && categories.length > 0 && categories.map(category => (
+                {Array.isArray(categories) && categories.length > 0 && categories.map(category => (
                   <option key={category.id} value={category.id.toString()}>
                     {category.categoryName}
                   </option>
@@ -962,7 +962,7 @@ const ProductsWithAPI: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-                {filteredProducts.map(product => (
+                {Array.isArray(filteredProducts) && filteredProducts.map(product => (
                   <tr key={product.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {product.productCode}
@@ -1138,7 +1138,7 @@ const ProductsWithAPI: React.FC = () => {
                     onChange={e => setFormData({...formData, categoryId: e.target.value})}
                   >
                     <option value="">Chọn danh mục</option>
-                    {categories && categories.length > 0 && categories.map(category => (
+                    {Array.isArray(categories) && categories.length > 0 && categories.map(category => (
                       <option key={category.id} value={category.id.toString()}>
                         {category.categoryName}
                       </option>
@@ -1250,7 +1250,7 @@ const ProductsWithAPI: React.FC = () => {
                     onChange={e => setFormData({...formData, companyId: e.target.value})}
                   >
                     <option value="">Chọn công ty</option>
-                    {companies && companies.length > 0 && companies.map(company => (
+                    {Array.isArray(companies) && companies.length > 0 && companies.map(company => (
                       <option key={company.id} value={company.id.toString()}>
                         {company.companyName}
                       </option>
@@ -1267,7 +1267,7 @@ const ProductsWithAPI: React.FC = () => {
                     onChange={e => setFormData({...formData, supplierId: e.target.value})}
                   >
                     <option value="">Chọn nhà cung cấp</option>
-                    {suppliers && suppliers.length > 0 && suppliers.map(supplier => (
+                    {Array.isArray(suppliers) && suppliers.length > 0 && suppliers.map(supplier => (
                       <option key={supplier.id} value={supplier.id.toString()}>
                         {supplier.supplierName}
                       </option>
@@ -1309,7 +1309,7 @@ const ProductsWithAPI: React.FC = () => {
                     onChange={e => setFormData({...formData, batchNumber: e.target.value})}
                   >
                     <option value="">Chọn mã lô hàng</option>
-                    {productBatches && productBatches.length > 0 ? (
+                    {Array.isArray(productBatches) && productBatches.length > 0 ? (
                       productBatches.map((batch: any) => (
                         <option key={batch.id} value={batch.batchNumber}>
                           {batch.batchNumber} - {batch.batchName}
@@ -1531,7 +1531,7 @@ const ProductsWithAPI: React.FC = () => {
                       <h3 className="text-lg font-medium text-gray-900 mb-3">📥 Chi tiết phiếu nhập</h3>
                       {stockDetails.importOrders && stockDetails.importOrders.length > 0 ? (
                         <div className="space-y-4">
-                          {stockDetails.importOrders.map((order: any, index: number) => (
+                          {Array.isArray(stockDetails.importOrders) && stockDetails.importOrders.map((order: any, index: number) => (
                             <div key={index} className="bg-white border border-gray-200 rounded-lg p-4">
                               <div className="flex justify-between items-start mb-3">
                                 <div>
@@ -1562,7 +1562,7 @@ const ProductsWithAPI: React.FC = () => {
                                 <div className="mt-3 pt-3 border-t border-gray-100">
                                   <h5 className="text-sm font-medium text-gray-700 mb-2">Vị trí kho:</h5>
                                   <div className="grid grid-cols-1 gap-2">
-                                    {stockDetails.importOrdersWithCells[index].warehouseCells.map((cell: any, cellIndex: number) => (
+                                    {Array.isArray(stockDetails.importOrdersWithCells[index]?.warehouseCells) && stockDetails.importOrdersWithCells[index].warehouseCells.map((cell: any, cellIndex: number) => (
                                       <div key={cellIndex} className="bg-gray-50 p-2 rounded text-sm">
                                         <div className="flex justify-between">
                                           <span className="font-medium">{cell.cellName}</span>
@@ -1600,7 +1600,7 @@ const ProductsWithAPI: React.FC = () => {
                       {(stockDetails.exportOrders && stockDetails.exportOrders.length > 0) || (stockDetails.salesOrders && stockDetails.salesOrders.length > 0) ? (
                         <div className="space-y-4">
                           {/* Export Orders (EXP) */}
-                          {stockDetails.exportOrders && stockDetails.exportOrders.map((order: any, index: number) => (
+                          {Array.isArray(stockDetails.exportOrders) && stockDetails.exportOrders.map((order: any, index: number) => (
                             <div key={`exp-${index}`} className="bg-white border border-red-200 rounded-lg p-4">
                               <div className="flex justify-between items-start mb-3">
                                 <div>
@@ -1627,7 +1627,7 @@ const ProductsWithAPI: React.FC = () => {
                           ))}
                           
                           {/* Sales Orders */}
-                          {stockDetails.salesOrders && stockDetails.salesOrders.map((order: any, index: number) => (
+                          {Array.isArray(stockDetails.salesOrders) && stockDetails.salesOrders.map((order: any, index: number) => (
                             <div key={`sales-${index}`} className="bg-white border border-orange-200 rounded-lg p-4">
                               <div className="flex justify-between items-start mb-3">
                                 <div>
@@ -1674,7 +1674,7 @@ const ProductsWithAPI: React.FC = () => {
                     <div>
                       <h3 className="text-lg font-medium text-gray-900 mb-3">Vị trí kho</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {stockDetails.warehouseCells.map((cell: any, index: number) => (
+                        {Array.isArray(stockDetails.warehouseCells) && stockDetails.warehouseCells.map((cell: any, index: number) => (
                           <div key={index} className="bg-gray-50 p-4 rounded-lg">
                             <div className="flex justify-between items-start mb-2">
                               <h4 className="font-medium text-gray-900">{cell.cellName}</h4>

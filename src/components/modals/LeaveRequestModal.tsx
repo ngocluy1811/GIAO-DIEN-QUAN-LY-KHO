@@ -88,10 +88,11 @@ const LeaveRequestModal: React.FC<LeaveRequestModalProps> = ({
       
       const totalDays = calculateTotalDays(newRequest.startDate, newRequest.endDate);
       const requestData = {
-        ...newRequest,
+        type: newRequest.type,
+        startDate: newRequest.startDate,
+        endDate: newRequest.endDate,
         totalDays,
-        requestDate: new Date().toISOString().split('T')[0],
-        status: 'pending'
+        reason: newRequest.reason
       };
 
       const response = await apiService.post('/leave-requests', requestData);

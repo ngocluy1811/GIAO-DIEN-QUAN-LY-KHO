@@ -181,8 +181,9 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
         row.map((cell, colIndex) => {
           if (!cell) {
             // Empty cell - create a mock cell for interaction
+            // Use a negative ID to indicate this is a virtual empty cell
             const emptyCell = {
-              id: `empty-${rowIndex}-${colIndex}`,
+              id: -(rowIndex * 1000 + colIndex), // Negative ID for empty cells
               code: `${String.fromCharCode(65 + rowIndex)}${(colIndex + 1).toString().padStart(2, '0')}`,
               capacity: 0,
               product: null,

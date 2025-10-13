@@ -29,6 +29,11 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     showNotification
   } = useNotification();
   const { currentUser } = useUser();
+
+  // Helper function to check if cell is empty (negative ID)
+  const isEmptyCell = (cellId: number) => {
+    return cellId < 0;
+  };
   const [isEditing, setIsEditing] = useState(false);
   const [expandedSections, setExpandedSections] = useState({
     environment: true,
@@ -82,6 +87,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     const loadCellProducts = async () => {
       try {
         // console.log('🔄 Loading cell products on mount for cell:', cell.id);
+        
+        // Check if this is an empty cell (negative ID)
+        if (isEmptyCell(cell.id)) {
+          console.log('Empty cell detected, skipping cell products load');
+          setCellProducts([]);
+          return;
+        }
+        
         const warehouseId = cell.warehouseId || cellData.warehouseId;
         if (!warehouseId) {
           console.warn('No warehouseId found for cell:', cell);
@@ -149,6 +162,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     try {
       // console.log('🚀 refreshCellData called for cell:', cell.id);
       setIsLoading(true);
+      
+      // Check if this is an empty cell (negative ID)
+      if (isEmptyCell(cell.id)) {
+        console.log('Empty cell detected, skipping API calls');
+        setIsLoading(false);
+        return;
+      }
+      
       const warehouseId = cell.warehouseId || cellData.warehouseId;
       if (!warehouseId) {
         console.warn('No warehouseId found for cell:', cell);

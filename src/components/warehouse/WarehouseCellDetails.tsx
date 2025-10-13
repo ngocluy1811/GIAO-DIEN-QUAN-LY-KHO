@@ -59,22 +59,22 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     
     // Force refresh data when component mounts or cell changes
     if (cell.id) {
-      console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
+      // console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
       refreshCellData();
     }
   }, [cell.id, cell.warehouseId]);
 
-  // Debug effect to track cellData changes
-  useEffect(() => {
-    console.log('🔄 cellData changed:', {
-      temperature: cellData.temperature,
-      humidity: cellData.humidity,
-      ventilation: cellData.ventilation,
-      sensorStatus: cellData.sensorStatus,
-      electronicScale: cellData.electronicScale,
-      dimensions: cellData.dimensions
-    });
-  }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
+  // Debug effect to track cellData changes - DISABLED
+  // useEffect(() => {
+  //   console.log('🔄 cellData changed:', {
+  //     temperature: cellData.temperature,
+  //     humidity: cellData.humidity,
+  //     ventilation: cellData.ventilation,
+  //     sensorStatus: cellData.sensorStatus,
+  //     electronicScale: cellData.electronicScale,
+  //     dimensions: cellData.dimensions
+  //   });
+  // }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
 
 
   // Load cell products when component mounts or cell changes
@@ -147,7 +147,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Function to refresh cell data
   const refreshCellData = useCallback(async () => {
     try {
-      console.log('🚀 refreshCellData called for cell:', cell.id);
+      // console.log('🚀 refreshCellData called for cell:', cell.id);
       setIsLoading(true);
       const warehouseId = cell.warehouseId || cellData.warehouseId;
       if (!warehouseId) {
@@ -155,22 +155,22 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         return;
       }
       
-      console.log('🔄 Refreshing cell data from API...');
+      // console.log('🔄 Refreshing cell data from API...');
       
       // Get cell basic info from proper endpoint with cache busting
       const timestamp = new Date().getTime();
       const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}?t=${timestamp}`) as any;
       const updatedCell = cellResponse;
       
-      // Debug: Log environment data from API
-      console.log('🔍 Environment data from API:', {
-        temperature: updatedCell.temperature,
-        humidity: updatedCell.humidity,
-        ventilation: updatedCell.ventilation,
-        sensorStatus: updatedCell.sensorStatus,
-        electronicScale: updatedCell.electronicScale,
-        dimensions: updatedCell.dimensions
-      });
+      // Debug: Log environment data from API - DISABLED
+      // console.log('🔍 Environment data from API:', {
+      //   temperature: updatedCell.temperature,
+      //   humidity: updatedCell.humidity,
+      //   ventilation: updatedCell.ventilation,
+      //   sensorStatus: updatedCell.sensorStatus,
+      //   electronicScale: updatedCell.electronicScale,
+      //   dimensions: updatedCell.dimensions
+      // });
       
       // Get all products in this cell from WarehouseCellProducts
       // console.log('🔍 Loading products for cell:', cell.id);
@@ -247,14 +247,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         // Check if cell is empty (no products)
         const isEmpty = loadedCellProducts.length === 0;
         
-        console.log('🔄 Refreshing cell data:', {
-          cellId: cell.id,
-          updatedCell,
-          isEmpty,
-          currentAmount: updatedCell.currentAmount,
-          productName: updatedCell.productName,
-          loadedCellProducts: loadedCellProducts
-        });
+        // console.log('🔄 Refreshing cell data:', {
+        //   cellId: cell.id,
+        //   updatedCell,
+        //   isEmpty,
+        //   currentAmount: updatedCell.currentAmount,
+        //   productName: updatedCell.productName,
+        //   loadedCellProducts: loadedCellProducts
+        // });
         
         // Calculate actual current amount from loadedCellProducts (import - export)
         const actualCurrentAmount = loadedCellProducts && loadedCellProducts.length > 0 
@@ -294,14 +294,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         setRefreshKey(prev => prev + 1);
         
         // Debug: Log updated cell data
-        console.log('✅ Cell data refreshed:', {
-          temperature: newCellData.temperature,
-          humidity: newCellData.humidity,
-          ventilation: newCellData.ventilation,
-          sensorStatus: newCellData.sensorStatus,
-          electronicScale: newCellData.electronicScale,
-          dimensions: newCellData.dimensions
-        });
+        // console.log('✅ Cell data refreshed:', {
+        //   temperature: newCellData.temperature,
+        //   humidity: newCellData.humidity,
+        //   ventilation: newCellData.ventilation,
+        //   sensorStatus: newCellData.sensorStatus,
+        //   electronicScale: newCellData.electronicScale,
+        //   dimensions: newCellData.dimensions
+        // });
         
         // Update formData with new values from API
         setFormData({
@@ -335,14 +335,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           });
         }, 100);
         
-        console.log('🔄 FormData updated with new values:', {
-          temperature: newCellData.temperature || '',
-          humidity: newCellData.humidity || '',
-          ventilation: newCellData.ventilation || '',
-          sensorStatus: newCellData.sensorStatus || '',
-          electronicScale: newCellData.electronicScale || '',
-          dimensions: newCellData.dimensions || ''
-        });
+        // console.log('🔄 FormData updated with new values:', {
+        //   temperature: newCellData.temperature || '',
+        //   humidity: newCellData.humidity || '',
+        //   ventilation: newCellData.ventilation || '',
+        //   sensorStatus: newCellData.sensorStatus || '',
+        //   electronicScale: newCellData.electronicScale || '',
+        //   dimensions: newCellData.dimensions || ''
+        // });
         
         // Update parent component
         if (onCellUpdate) {
@@ -652,22 +652,22 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         Notes: `Cập nhật thông tin môi trường: Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
-      // Debug: Log request data
-      console.log('🔍 Sending update request:', {
-        warehouseId: cell.warehouseId,
-        cellId: cell.id,
-        updateData
-      });
+      // Debug: Log request data - DISABLED
+      // console.log('🔍 Sending update request:', {
+      //   warehouseId: cell.warehouseId,
+      //   cellId: cell.id,
+      //   updateData
+      // });
       
-      // Debug: Log environment fields specifically
-      console.log('🌡️ Environment fields being sent:', {
-        Temperature: updateData.Temperature,
-        Humidity: updateData.Humidity,
-        Ventilation: updateData.Ventilation,
-        SensorStatus: updateData.SensorStatus,
-        ElectronicScale: updateData.ElectronicScale,
-        Dimensions: updateData.Dimensions
-      });
+      // Debug: Log environment fields specifically - DISABLED
+      // console.log('🌡️ Environment fields being sent:', {
+      //   Temperature: updateData.Temperature,
+      //   Humidity: updateData.Humidity,
+      //   Ventilation: updateData.Ventilation,
+      //   SensorStatus: updateData.SensorStatus,
+      //   ElectronicScale: updateData.ElectronicScale,
+      //   Dimensions: updateData.Dimensions
+      // });
 
       const response = await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       
@@ -1974,7 +1974,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                     <span className="text-gray-600">Nhiệt độ:</span>
                     {isEditing ? <input type="text" name="temperature" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.temperature} onChange={handleInputChange} placeholder="26°C" /> : <span className="font-medium flex items-center">
                       {(() => {
-                        console.log('🌡️ Rendering temperature:', cellData.temperature);
+                        // console.log('🌡️ Rendering temperature:', cellData.temperature);
                         return cellData.temperature || 'Chưa có thông tin';
                       })()}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />

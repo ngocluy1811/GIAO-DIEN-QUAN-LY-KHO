@@ -1263,7 +1263,14 @@ const WarehouseManagement: React.FC = () => {
             </div>
           </div>
           {/* Filters */}
-          {showFilters && <WarehouseFilters filters={filters} onFilterChange={handleFilterChange} onClose={() => setShowFilters(false)} />}
+          {showFilters && selectedWarehouseId && (
+            <WarehouseFilters 
+              warehouseId={selectedWarehouseId}
+              filters={filters} 
+              onFilterChange={handleFilterChange} 
+              onClose={() => setShowFilters(false)} 
+            />
+          )}
         </div>
         {/* Stats */}
         <WarehouseStats stats={calculatedStats} />

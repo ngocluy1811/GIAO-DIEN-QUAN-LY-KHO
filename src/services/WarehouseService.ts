@@ -31,6 +31,22 @@ export interface UpdateWarehouseRequest {
   height: number;
 }
 
+export interface FilterOption {
+  value: string;
+  label: string;
+}
+
+export interface FilterOptions {
+  products: FilterOption[];
+  statuses: FilterOption[];
+  capacityRanges: Array<{
+    value: string;
+    label: string;
+    min: number;
+    max: number;
+  }>;
+}
+
 export interface WarehousePosition {
   id: number;
   warehouseId: number;
@@ -230,6 +246,11 @@ class WarehouseService {
   // Product List
   async getProductNames(): Promise<string[]> {
     return apiService.get<string[]>('/productlist/names');
+  }
+
+  // Get filter options for warehouse
+  async getFilterOptions(warehouseId: number): Promise<FilterOptions> {
+    return apiService.get<FilterOptions>(`/warehouses/${warehouseId}/filter-options`);
   }
 
   // Helper methods

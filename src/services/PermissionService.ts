@@ -173,8 +173,20 @@ class PermissionService {
     // For sales role, give sales permissions (chỉ xem cơ bản)
     if (this.userRole === 'sales' || this.userRole === 'Sales') {
       const salesPermissions = [
-        'view_products', 'view_warehouse', 'view_reports', 'view_dashboard', 
-        'view_leave_requests', 'create_leave_requests', 'view_notifications'
+        // Chỉ xem kho (không có chức năng nút)
+        'view_warehouse',
+        
+        // Đơn xin phép (có thể tạo và xem)
+        'view_leave_requests', 'create_leave_requests', 'edit_leave_requests',
+        
+        // Báo cáo (chỉ xem)
+        'view_reports', 'export_reports', 'print_reports',
+        
+        // Thông báo (có thể quản lý)
+        'view_notifications', 'create_notifications', 'edit_notifications',
+        
+        // Dashboard (chỉ xem)
+        'view_dashboard'
       ];
       return salesPermissions.includes(permission);
     }
@@ -395,6 +407,11 @@ class PermissionService {
       // Cell detail import/export buttons (trong chi tiết ô kho)
       'btn_cell_import': ['create_import_orders'],
       'btn_cell_export': ['create_export_orders'],
+      
+      // Sales role restrictions (ẩn tất cả nút chức năng trong kho)
+      'btn_sales_warehouse_restricted': ['edit_warehouse', 'create_import_orders', 'create_export_orders', 
+                                        'inventory_check', 'maintenance', 'drag_drop_position', 
+                                        'transfer_goods', 'manage_clusters', 'create_cluster', 'empty_cell'],
       
       // Inventory Check buttons
       'btn_start_inventory_check': ['initiate_inventory_check'],

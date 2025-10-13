@@ -99,6 +99,9 @@ class PermissionService {
   hasPermission(permission: string): boolean {
     if (!permission) return false;
     
+    // Debug logging
+    console.log(`🔍 Checking permission "${permission}" for role "${this.userRole}" with permissions:`, this.permissions);
+    
     // Ensure permissions is an array
     if (!Array.isArray(this.permissions)) {
       this.permissions = [];
@@ -115,6 +118,29 @@ class PermissionService {
         'view_products'
       ];
       return teamLeaderPermissions.includes(permission);
+    }
+    
+    // For warehouse role, give warehouse permissions
+    if (this.userRole === 'warehouse' || this.userRole === 'Warehouse') {
+      const warehousePermissions = [
+        'view_warehouse', 'view_cell_details', 'use_warehouse_filters', 'view_products',
+        'import_products', 'export_products', 'track_products', 'manage_inventory',
+        'view_dashboard', 'perform_inventory_check', 'view_inventory_check_history',
+        'view_leave_requests', 'create_leave_requests', 'view_notifications'
+      ];
+      const hasPermission = warehousePermissions.includes(permission);
+      console.log(`🔍 Warehouse permission check: ${permission} = ${hasPermission}`);
+      return hasPermission;
+    }
+    
+    // For sales role, give sales permissions
+    if (this.userRole === 'sales' || this.userRole === 'Sales') {
+      const salesPermissions = [
+        'view_products', 'view_warehouse', 'export_products', 'view_reports', 
+        'view_dashboard', 'view_alerts', 'view_leave_requests', 'create_leave_requests', 
+        'view_notifications'
+      ];
+      return salesPermissions.includes(permission);
     }
     
     // For specific permissions like view_dashboard, check database first
@@ -208,7 +234,7 @@ class PermissionService {
       'menu_suppliers': ['view_suppliers'],
       'menu_batches': ['view_batches'],
       'menu_import_export': ['view_import_export_orders'],
-      'menu_inventory': ['inventory_check'],
+      'menu_inventory': ['view_products'], // Changed from inventory_check to view_products for warehouse role
       'menu_leave_requests': ['view_leave_requests'],
       'menu_notifications': ['view_notifications'],
       'menu_attendance': ['view_attendance'],

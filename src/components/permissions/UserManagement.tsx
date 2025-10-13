@@ -270,7 +270,9 @@ const UserManagement: React.FC = () => {
           passwordExpiresAt: (userData as any).passwordExpiresAt,
           lastLoginAt: (userData as any).lastLoginAt,
           // Include password if provided
-          ...(userData.password && { password: userData.password })
+          ...(userData.password && { password: userData.password }),
+          // Store actual password for display
+          ...(userData.actualPassword && { actualPassword: userData.actualPassword })
         };
         
         // console.log('Update data being sent:', updateData);

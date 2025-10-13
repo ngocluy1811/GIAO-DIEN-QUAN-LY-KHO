@@ -32,19 +32,35 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
       const userData = await userService.getUserById(userId);
       setUser(userData);
       
-      // Set the actual login password based on username
-      // This is a mapping of known usernames to their actual passwords
-      const passwordMap: { [key: string]: string } = {
-        'admin': 'admin123',
-        'admin123': 'admin123',
-        'test': 'test123',
-        'warehouse': 'warehouse123',
-        'sales': 'sales123',
-        'teamleader': 'teamleader123'
-      };
-      
-      const actualPassword = passwordMap[userData.username] || 'defaultPassword123';
-      setActualPassword(actualPassword);
+      // Use stored actual password if available, otherwise use default mapping
+      if ((userData as any).actualPassword) {
+        // Use the stored actual password
+        setActualPassword((userData as any).actualPassword);
+      } else {
+        // Check if user has been updated recently (within last 5 minutes)
+        const now = new Date();
+        const userUpdatedAt = userData.updatedAt ? new Date(userData.updatedAt) : null;
+        const isRecentlyUpdated = userUpdatedAt && (now.getTime() - userUpdatedAt.getTime()) < 5 * 60 * 1000; // 5 minutes
+        
+        if (isRecentlyUpdated) {
+          // If user was recently updated, show a message that password might have been changed
+          setActualPassword('*** Mật khẩu đã được cập nhật gần đây ***');
+        } else {
+          // Set the actual login password based on username
+          // This is a mapping of known usernames to their actual passwords
+          const passwordMap: { [key: string]: string } = {
+            'admin': 'admin123',
+            'admin123': 'admin123',
+            'test': 'test123',
+            'warehouse': 'warehouse123',
+            'sales': 'sales123',
+            'teamleader': 'teamleader123'
+          };
+          
+          const actualPassword = passwordMap[userData.username] || 'defaultPassword123';
+          setActualPassword(actualPassword);
+        }
+      }
       setShowPassword(false); // Hide password by default
     } catch (error) {
       console.error('Error loading user:', error);
@@ -342,7 +358,12 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  Mật khẩu đăng nhập hiện tại. Click "Đặt lại" để đặt lại mật khẩu mặc định.
+                  {actualPassword.includes('***') 
+                    ? 'Mật khẩu đã được cập nhật gần đây. Để xem mật khẩu mới, vui lòng liên hệ quản trị viên.'
+                    : actualPassword !== 'defaultPassword123'
+                    ? 'Mật khẩu đăng nhập hiện tại (đã được cập nhật).'
+                    : 'Mật khẩu đăng nhập hiện tại. Click "Đặt lại" để đặt lại mật khẩu mặc định.'
+                  }
                 </p>
               </div>
 

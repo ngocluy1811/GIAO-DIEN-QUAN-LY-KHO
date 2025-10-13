@@ -36,6 +36,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
     twoFactorEnabled: false,
     passwordExpiresAt: ''
   });
+  const [actualPassword, setActualPassword] = useState('defaultPassword123'); // Store actual password for display
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -98,6 +99,10 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
           twoFactorEnabled: Boolean((user as any).twoFactorEnabled),
           passwordExpiresAt: (user as any).passwordExpiresAt ? new Date((user as any).passwordExpiresAt).toISOString().slice(0, 16) : ''
         });
+        
+        // Set actual password for display (use stored password or default)
+        const storedPassword = (user as any).actualPassword || 'defaultPassword123';
+        setActualPassword(storedPassword);
         
         // console.log('Loading user data:', user);
         // console.log('twoFactorEnabled from user:', (user as any).twoFactorEnabled);
@@ -200,6 +205,13 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
         // Handle password - only include if provided
         ...(userDataWithoutId.password && { password: userDataWithoutId.password })
       };
+      
+      // Store actual password for display if password is provided
+      if (formData.password && formData.password.trim() !== '') {
+        setActualPassword(formData.password);
+        // Add actual password to processed data for storage
+        (processedData as any).actualPassword = formData.password;
+      }
       
       // console.log('Form data being submitted:', processedData);
       // console.log('twoFactorEnabled value:', processedData.twoFactorEnabled);

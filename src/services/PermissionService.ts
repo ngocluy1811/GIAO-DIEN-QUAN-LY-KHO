@@ -123,7 +123,7 @@ class PermissionService {
     // For warehouse role, give warehouse permissions
     if (this.userRole === 'warehouse' || this.userRole === 'Warehouse') {
       const warehousePermissions = [
-        // Warehouse management
+        // Warehouse management (không có delete_warehouse, không có customize_dashboard)
         'view_warehouse', 'edit_warehouse', 'view_cell_details', 'use_warehouse_filters',
         'drag_drop_position', 'transfer_goods', 'manage_clusters', 'create_cluster', 'empty_cell',
         
@@ -134,10 +134,10 @@ class PermissionService {
         // Reports
         'view_reports', 'export_reports', 'print_reports',
         
-        // Inventory check
+        // Inventory check (kiểm kê)
         'inventory_check', 'initiate_inventory_check', 'perform_inventory_check',
         
-        // Import/Export orders
+        // Import/Export orders (nhập hàng, xuất hàng)
         'view_import_export_orders', 'create_import_orders', 'create_export_orders',
         'edit_import_export_orders', 'print_import_export_orders',
         
@@ -156,7 +156,14 @@ class PermissionService {
         // Alerts (cảnh báo)
         'view_alerts', 'manage_alerts', 'create_alert',
         
-        // Dashboard
+        // Leave requests (đơn xin phép)
+        'view_leave_requests', 'create_leave_requests', 'edit_leave_requests',
+        
+        // Maintenance (bảo trì)
+        'view_maintenance_schedule', 'create_maintenance_task', 'assign_maintenance_task',
+        'mark_task_complete', 'maintenance',
+        
+        // Dashboard (chỉ xem, không có customize)
         'view_dashboard'
       ];
       const hasPermission = warehousePermissions.includes(permission);
@@ -252,6 +259,13 @@ class PermissionService {
       'btn_create_cluster': ['create_cluster'],
       'btn_empty_cell': ['empty_cell'],
       
+      // Dashboard control buttons (ẩn cho warehouse)
+      'btn_toggle_dashboard': ['customize_dashboard'],
+      'btn_customize_dashboard': ['customize_dashboard'],
+      
+      // Warehouse delete button (ẩn cho warehouse)
+      'btn_delete_warehouse': ['delete_warehouse'],
+      
       // Sidebar menu items - Form lớn
       'menu_dashboard': ['view_dashboard'],
       'menu_warehouse': ['view_warehouse'],
@@ -335,7 +349,6 @@ class PermissionService {
       
       // Dashboard buttons
       'btn_refresh_dashboard': ['view_dashboard'],
-      'btn_customize_dashboard': ['customize_dashboard'],
       'btn_export_dashboard': ['export_dashboard'],
       
       // Production Management buttons
@@ -367,6 +380,13 @@ class PermissionService {
       'btn_edit_cell': ['edit_warehouse'],
       'btn_delete_cell': ['delete_warehouse'],
       'btn_transfer_from_cell': ['transfer_goods'],
+      
+      // Cell detail management buttons (cho warehouse)
+      'btn_import_to_cell_detail': ['create_import_orders'],
+      'btn_export_from_cell_detail': ['create_export_orders'],
+      'btn_maintenance_cell': ['maintenance'],
+      'btn_inventory_check_cell': ['inventory_check'],
+      'btn_manage_inventory_check': ['initiate_inventory_check'],
       
       // Inventory Check buttons
       'btn_start_inventory_check': ['initiate_inventory_check'],

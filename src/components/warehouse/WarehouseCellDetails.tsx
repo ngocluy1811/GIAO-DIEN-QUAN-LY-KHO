@@ -269,46 +269,27 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     // Staff data changed, forcing re-render
   }, [cellData.staffResponsible]);
 
-  // Helper function to format date for input fields
-  const formatDateForInput = (dateString: string | null | undefined): string => {
-    if (!dateString) return '';
-    // If it's already in YYYY-MM-DD format, return as is
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return dateString;
-    // If it's a datetime string, extract just the date part
-    if (dateString.includes('T')) {
-      return dateString.split('T')[0];
-    }
-    // If it's in DD/MM/YYYY format, convert to YYYY-MM-DD
-    if (dateString.includes('/')) {
-      const parts = dateString.split('/');
-      if (parts.length === 3) {
-        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-      }
-    }
-    return dateString;
-  };
-  // Form state for editing
+  // Helper function to format date for input fields - REMOVED (not used anymore)
+  // Form state for editing - ONLY size, capacity and environment
   const [formData, setFormData] = useState({
-    product: cellData.product || '',
     dimensions: cellData.dimensions || '',
     maxCapacity: cellData.maxCapacity || 1000,
-    currentAmount: cellData.currentAmount || 0,
-    lotNumber: cellData.lotNumber || '',
-    productionDate: formatDateForInput(cellData.productionDate),
-    expiryDate: formatDateForInput(cellData.expiryDate),
-    supplier: cellData.supplier || ''
+    temperature: cellData.temperature || '',
+    humidity: cellData.humidity || '',
+    ventilation: cellData.ventilation || '',
+    sensorStatus: cellData.sensorStatus || '',
+    electronicScale: cellData.electronicScale || ''
   });
-  // Update form data when cell data changes
+  // Update form data when cell data changes - ONLY size, capacity and environment
   useEffect(() => {
     setFormData({
-      product: cellData.product || '',
       dimensions: cellData.dimensions || '',
       maxCapacity: cellData.maxCapacity || 1000,
-      currentAmount: cellData.currentAmount || 0,
-      lotNumber: cellData.lotNumber || '',
-      productionDate: formatDateForInput(cellData.productionDate),
-      expiryDate: formatDateForInput(cellData.expiryDate),
-      supplier: cellData.supplier || ''
+      temperature: cellData.temperature || '',
+      humidity: cellData.humidity || '',
+      ventilation: cellData.ventilation || '',
+      sensorStatus: cellData.sensorStatus || '',
+      electronicScale: cellData.electronicScale || ''
     });
   }, [cellData]);
   // Action states
@@ -560,29 +541,26 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       [name]: value
     });
   };
-  // Handle save form data
+  // Handle save form data - ONLY size, capacity and environment
   const handleSaveEdit = async () => {
     try {
       const updateData: UpdateCellRequest = {
-        productName: formData.product,
         maxCapacity: parseInt(formData.maxCapacity.toString()),
-        currentAmount: parseInt(formData.currentAmount.toString()),
-        batchNumber: formData.lotNumber,
-        notes: `Sản xuất: ${formData.productionDate}, HSD: ${formData.expiryDate}, NCC: ${formData.supplier}`
+        zone: formData.dimensions, // Store dimensions in zone field
+        notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
       await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       
-      // Update local state
+      // Update local state - ONLY size, capacity and environment
       updateCellData({
-        product: formData.product,
+        dimensions: formData.dimensions,
         maxCapacity: formData.maxCapacity,
-        currentAmount: formData.currentAmount,
-        lotNumber: formData.lotNumber,
-        productionDate: formData.productionDate,
-        expiryDate: formData.expiryDate,
-        supplier: formData.supplier,
-        assignedStaff: cellData.assignedStaff
+        temperature: formData.temperature,
+        humidity: formData.humidity,
+        ventilation: formData.ventilation,
+        sensorStatus: formData.sensorStatus,
+        electronicScale: formData.electronicScale
       });
       
       setIsEditing(false);
@@ -1395,14 +1373,13 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       
       // Update form data to reflect cleared product
       setFormData({
-        product: '',
         dimensions: cellData.dimensions || '',
         maxCapacity: cellData.maxCapacity || 1000,
-        currentAmount: 0,
-        lotNumber: '',
-        productionDate: '',
-        expiryDate: '',
-        supplier: ''
+        temperature: cellData.temperature || '',
+        humidity: cellData.humidity || '',
+        ventilation: cellData.ventilation || '',
+        sensorStatus: cellData.sensorStatus || '',
+        electronicScale: cellData.electronicScale || ''
       });
       
       // Notify parent component for realtime update with updated data
@@ -1564,14 +1541,13 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       
       // Update form data with latest cell data (use current cellData state)
       setFormData({
-        product: cellData.product || '',
         dimensions: cellData.dimensions || '',
         maxCapacity: cellData.maxCapacity || 1000,
-        currentAmount: cellData.currentAmount || 0,
-        lotNumber: cellData.lotNumber || '',
-        productionDate: cellData.productionDate || '',
-        expiryDate: cellData.expiryDate || '',
-        supplier: cellData.supplier || ''
+        temperature: cellData.temperature || '',
+        humidity: cellData.humidity || '',
+        ventilation: cellData.ventilation || '',
+        sensorStatus: cellData.sensorStatus || '',
+        electronicScale: cellData.electronicScale || ''
       });
       
       // Force re-render by updating cellData state with fresh data
@@ -1806,11 +1782,11 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Kích thước:</span>
-                  {isEditing ? <input type="text" name="dimensions" className="border border-gray-300 rounded px-2 py-1 text-sm w-32 text-right" value={formData.dimensions} onChange={handleInputChange} /> : <span className="font-medium">{cellData.dimensions}</span>}
+                  {isEditing ? <input type="text" name="dimensions" className="border border-gray-300 rounded px-2 py-1 text-sm w-32 text-right" value={formData.dimensions} onChange={handleInputChange} placeholder="VD: 2.5m x 3m" /> : <span className="font-medium">{cellData.dimensions || 'Chưa có thông tin'}</span>}
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-600">Sức chứa:</span>
-                  {isEditing ? <input type="number" name="maxCapacity" className="border border-gray-300 rounded px-2 py-1 text-sm w-32 text-right" value={formData.maxCapacity} onChange={handleInputChange} /> : <span className="font-medium">
+                  {isEditing ? <input type="number" name="maxCapacity" className="border border-gray-300 rounded px-2 py-1 text-sm w-32 text-right" value={formData.maxCapacity} onChange={handleInputChange} min="1" /> : <span className="font-medium">
                       {cellData.maxCapacity} bao (50kg/bao)
                     </span>}
                 </div>
@@ -1851,44 +1827,44 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               {expandedSections.environment && <div className="space-y-3 mt-3">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Nhiệt độ:</span>
-                    <span className="font-medium flex items-center">
-                      {cellData.temperature}°C
+                    {isEditing ? <input type="text" name="temperature" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.temperature} onChange={handleInputChange} placeholder="26°C" /> : <span className="font-medium flex items-center">
+                      {cellData.temperature || 'Chưa có thông tin'}°C
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
-                    </span>
+                    </span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Độ ẩm:</span>
-                    <span className="font-medium flex items-center">
-                      {cellData.humidity}%
+                    {isEditing ? <input type="text" name="humidity" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.humidity} onChange={handleInputChange} placeholder="53%" /> : <span className="font-medium flex items-center">
+                      {cellData.humidity || 'Chưa có thông tin'}%
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
-                    </span>
+                    </span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Thông gió:</span>
-                    <span className="font-medium flex items-center">
-                      Hoạt động
+                    {isEditing ? <input type="text" name="ventilation" className="border border-gray-300 rounded px-2 py-1 text-sm w-24 text-right" value={formData.ventilation} onChange={handleInputChange} placeholder="Hoạt động" /> : <span className="font-medium flex items-center">
+                      {cellData.ventilation || 'Chưa có thông tin'}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
-                    </span>
+                    </span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Cảm biến:</span>
-                    <span className="font-medium flex items-center">
-                      Bình thường
+                    {isEditing ? <input type="text" name="sensorStatus" className="border border-gray-300 rounded px-2 py-1 text-sm w-24 text-right" value={formData.sensorStatus} onChange={handleInputChange} placeholder="Bình thường" /> : <span className="font-medium flex items-center">
+                      {cellData.sensorStatus || 'Chưa có thông tin'}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
-                    </span>
+                    </span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Cân điện tử:</span>
-                    <span className="font-medium flex items-center">
-                      Kết nối
+                    {isEditing ? <input type="text" name="electronicScale" className="border border-gray-300 rounded px-2 py-1 text-sm w-24 text-right" value={formData.electronicScale} onChange={handleInputChange} placeholder="Kết nối" /> : <span className="font-medium flex items-center">
+                      {cellData.electronicScale || 'Chưa có thông tin'}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
-                    </span>
+                    </span>}
                   </div>
                 </div>}
             </div>
           </div>
-          {/* Product Details */}
-          <div className="mt-4 bg-gray-50 rounded-lg p-4">
+          {/* Product Details - Hidden when editing */}
+          {!isEditing && <div className="mt-4 bg-gray-50 rounded-lg p-4">
             <div className="flex justify-between items-center cursor-pointer" onClick={() => toggleSection('product')}>
               <h3 className="text-lg font-medium text-gray-800 flex items-center">
                 <div className="bg-green-100 p-1.5 rounded-full mr-2">
@@ -1902,23 +1878,18 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 {((cellData.product || cellData.productName) && cellData.currentAmount > 0) ? <>
                     {/* Sản phẩm chính (giữ nguyên) */}
                     <div className="border-l-4 border-indigo-500 pl-4 py-1">
-                      {isEditing ? <select name="product" className="border border-gray-300 rounded px-2 py-1 text-sm mb-2 w-full" value={formData.product} onChange={handleInputChange}>
-                          <option value="">-- Chọn sản phẩm --</option>
-                          {availableProducts.map((product, index) => (
-                            <option key={index} value={product.name}>{product.name}</option>
-                          ))}
-                        </select> :                         <h4 className="font-medium text-lg">
-                          {cellProducts && cellProducts.length > 0 && cellProducts[0].productName 
-                            ? cellProducts[0].productName
-                            : (cellData.product || 'Chưa có sản phẩm')}
-                        </h4>}
+                      <h4 className="font-medium text-lg">
+                        {cellProducts && cellProducts.length > 0 && cellProducts[0].productName 
+                          ? cellProducts[0].productName
+                          : (cellData.product || 'Chưa có sản phẩm')}
+                      </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">
                         <div>
                           <p className="text-sm text-gray-600">Số lượng:</p>
-                          {isEditing ? <input type="number" name="currentAmount" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.currentAmount} onChange={handleInputChange} /> : <p className="font-medium">
-                              {cellData.currentAmount}/{cellData.maxCapacity}{' '}
-                              kg
-                            </p>}
+                          <p className="font-medium">
+                            {cellData.currentAmount}/{cellData.maxCapacity}{' '}
+                            kg
+                          </p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-600">Dung tích:</p>
@@ -1928,55 +1899,55 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                         </div>
                         <div>
                           <p className="text-sm text-gray-600">Lô sản xuất:</p>
-                          {isEditing ? <input type="text" name="lotNumber" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.lotNumber} onChange={handleInputChange} /> : <p className="font-medium">
-                              {cellProducts && cellProducts.length > 0 
-                                ? cellProducts[0].batchNumber || 'Chưa có thông tin'
-                                : (cellData.lotNumber || 'Chưa có thông tin')}
-                            </p>}
+                          <p className="font-medium">
+                            {cellProducts && cellProducts.length > 0 
+                              ? cellProducts[0].batchNumber || 'Chưa có thông tin'
+                              : (cellData.lotNumber || 'Chưa có thông tin')}
+                          </p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-600">
                             Ngày sản xuất:
                           </p>
-                          {isEditing ? <input type="date" name="productionDate" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.productionDate} onChange={handleInputChange} /> : <p className="font-medium">
-                              {(() => {
-                                if (cellProducts && cellProducts.length > 0) {
-                                  const firstProduct = cellProducts[0];
-                                  if (firstProduct.productionDate) {
-                                    return new Date(firstProduct.productionDate).toLocaleDateString('vi-VN');
-                                  }
+                          <p className="font-medium">
+                            {(() => {
+                              if (cellProducts && cellProducts.length > 0) {
+                                const firstProduct = cellProducts[0];
+                                if (firstProduct.productionDate) {
+                                  return new Date(firstProduct.productionDate).toLocaleDateString('vi-VN');
                                 }
-                                return cellData.productionDate || 'Chưa có thông tin';
-                              })()}
-                            </p>}
+                              }
+                              return cellData.productionDate || 'Chưa có thông tin';
+                            })()}
+                          </p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-600">Hạn sử dụng:</p>
-                          {isEditing ? <input type="date" name="expiryDate" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.expiryDate} onChange={handleInputChange} /> : <p className="font-medium">
-                              {(() => {
-                                if (cellProducts && cellProducts.length > 0) {
-                                  const firstProduct = cellProducts[0];
-                                  if (firstProduct.expiryDate) {
-                                    return new Date(firstProduct.expiryDate).toLocaleDateString('vi-VN');
-                                  }
+                          <p className="font-medium">
+                            {(() => {
+                              if (cellProducts && cellProducts.length > 0) {
+                                const firstProduct = cellProducts[0];
+                                if (firstProduct.expiryDate) {
+                                  return new Date(firstProduct.expiryDate).toLocaleDateString('vi-VN');
                                 }
-                                return cellData.expiryDate || 'Chưa có thông tin';
-                              })()}
-                            </p>}
+                              }
+                              return cellData.expiryDate || 'Chưa có thông tin';
+                            })()}
+                          </p>
                         </div>
                         <div>
                           <p className="text-sm text-gray-600">Nhà cung cấp:</p>
-                          {isEditing ? <input type="text" name="supplier" className="border border-gray-300 rounded px-2 py-1 text-sm w-full" value={formData.supplier} onChange={handleInputChange} /> : <p className="font-medium">
-                              {(() => {
-                                if (cellProducts && cellProducts.length > 0) {
-                                  const firstProduct = cellProducts[0];
-                                  if (firstProduct.supplier) {
-                                    return firstProduct.supplier;
-                                  }
+                          <p className="font-medium">
+                            {(() => {
+                              if (cellProducts && cellProducts.length > 0) {
+                                const firstProduct = cellProducts[0];
+                                if (firstProduct.supplier) {
+                                  return firstProduct.supplier;
                                 }
-                                return cellData.supplier || 'Chưa có thông tin';
-                              })()}
-                            </p>}
+                              }
+                              return cellData.supplier || 'Chưa có thông tin';
+                            })()}
+                          </p>
                         </div>
                       </div>
                       
@@ -2067,7 +2038,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             )}
                   </div>}
               </div>}
-          </div>
+          </div>}
           {/* Staff Responsible - Only shown if user has permission AND section is visible */}
           {canViewStaffInfo ? <div className="mt-4 bg-gray-50 rounded-lg p-4">
               <div className="flex justify-between items-center cursor-pointer" onClick={() => toggleSection('staff')}>

@@ -269,9 +269,13 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
                 placeholder={userId === null ? "Nhập mật khẩu..." : "Để trống nếu không muốn thay đổi mật khẩu..."} 
               />
               {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
-              {userId === null && (
+              {userId === null ? (
                 <p className="mt-1 text-xs text-gray-500">
                   Mật khẩu mặc định: defaultPassword123
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-gray-500">
+                  💡 Để trống nếu không muốn thay đổi mật khẩu hiện tại
                 </p>
               )}
             </div>

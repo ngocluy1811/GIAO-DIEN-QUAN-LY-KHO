@@ -268,7 +268,9 @@ const UserManagement: React.FC = () => {
           twoFactorEnabled: (userData as any).twoFactorEnabled,
           lockedUntil: (userData as any).lockedUntil,
           passwordExpiresAt: (userData as any).passwordExpiresAt,
-          lastLoginAt: (userData as any).lastLoginAt
+          lastLoginAt: (userData as any).lastLoginAt,
+          // Include password if provided
+          ...(userData.password && { password: userData.password })
         };
         
         // console.log('Update data being sent:', updateData);
@@ -277,9 +279,15 @@ const UserManagement: React.FC = () => {
         // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
         
         await userService.updateUser(selectedUserId, updateData);
-        toast.success(`Đã cập nhật thông tin người dùng ${userData.fullName} thành công`);
+        
+        // Show appropriate success message based on whether password was updated
+        const successMessage = userData.password && userData.password.trim() !== ''
+          ? `Đã cập nhật thông tin và mật khẩu người dùng ${userData.fullName} thành công`
+          : `Đã cập nhật thông tin người dùng ${userData.fullName} thành công`;
+        
+        toast.success(successMessage);
         showNotification({
-          message: `Đã cập nhật thông tin người dùng ${userData.fullName} thành công`,
+          message: successMessage,
           type: 'success',
           duration: 3000
         });

@@ -42,6 +42,7 @@ export interface UpdateUserRequest {
   email?: string;
   fullName?: string;
   phone?: string;
+  password?: string; // Add password field for updates
   role?: string;
   companyId?: number;
   departmentId?: number;

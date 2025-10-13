@@ -211,6 +211,8 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
         setActualPassword(formData.password);
         // Add actual password to processed data for storage
         (processedData as any).actualPassword = formData.password;
+        // Ensure password is included in the request
+        processedData.password = formData.password;
       }
       
       // console.log('Form data being submitted:', processedData);

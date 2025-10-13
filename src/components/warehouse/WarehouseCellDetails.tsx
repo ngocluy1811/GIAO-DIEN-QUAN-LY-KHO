@@ -54,7 +54,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     setCellData({
       ...cell
     });
-  }, [cell]);
+    
+    // Force refresh data when component mounts or cell changes
+    if (cell.id) {
+      refreshCellData();
+    }
+  }, [cell.id, cell.warehouseId]);
 
   // Debug effect to track cellData changes
   useEffect(() => {
@@ -67,6 +72,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       dimensions: cellData.dimensions
     });
   }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
+
+  // Force refresh on component mount
+  useEffect(() => {
+    if (cell.id && cell.warehouseId) {
+      console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
+      refreshCellData();
+    }
+  }, [cell.id, cell.warehouseId]);
 
   // Load cell products when component mounts or cell changes
   useEffect(() => {
@@ -147,8 +160,9 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       
       console.log('🔄 Refreshing cell data from API...');
       
-      // Get cell basic info from proper endpoint
-      const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}`) as any;
+      // Get cell basic info from proper endpoint with cache busting
+      const timestamp = new Date().getTime();
+      const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}?t=${timestamp}`) as any;
       const updatedCell = cellResponse;
       
       // Debug: Log environment data from API
@@ -630,12 +644,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
 
       const updateData: UpdateCellRequest = {
         MaxCapacity: parseInt(formData.maxCapacity.toString()),
-        Temperature: formData.temperature?.trim(),
-        Humidity: formData.humidity?.trim(),
-        Ventilation: formData.ventilation?.trim(),
-        SensorStatus: formData.sensorStatus?.trim(),
-        ElectronicScale: formData.electronicScale?.trim(),
-        Dimensions: formData.dimensions?.trim(),
+        Temperature: formData.temperature?.trim() || null,
+        Humidity: formData.humidity?.trim() || null,
+        Ventilation: formData.ventilation?.trim() || null,
+        SensorStatus: formData.sensorStatus?.trim() || null,
+        ElectronicScale: formData.electronicScale?.trim() || null,
+        Dimensions: formData.dimensions?.trim() || null,
         Notes: `Cập nhật thông tin môi trường: Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
@@ -645,8 +659,21 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         cellId: cell.id,
         updateData
       });
+      
+      // Debug: Log environment fields specifically
+      console.log('🌡️ Environment fields being sent:', {
+        Temperature: updateData.Temperature,
+        Humidity: updateData.Humidity,
+        Ventilation: updateData.Ventilation,
+        SensorStatus: updateData.SensorStatus,
+        ElectronicScale: updateData.ElectronicScale,
+        Dimensions: updateData.Dimensions
+      });
 
       const response = await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
+      
+      // Clear any cached data and force refresh
+      setRefreshKey(prev => prev + 1);
       
       // Reload data from API to get the latest data
       await refreshCellData();

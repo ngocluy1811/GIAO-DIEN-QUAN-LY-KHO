@@ -570,14 +570,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   const handleSaveEdit = async () => {
     try {
       const updateData: UpdateCellRequest = {
-        maxCapacity: parseInt(formData.maxCapacity.toString()),
-        temperature: formData.temperature,
-        humidity: formData.humidity,
-        ventilation: formData.ventilation,
-        sensorStatus: formData.sensorStatus,
-        electronicScale: formData.electronicScale,
-        dimensions: formData.dimensions,
-        notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
+        MaxCapacity: parseInt(formData.maxCapacity.toString()),
+        Temperature: formData.temperature,
+        Humidity: formData.humidity,
+        Ventilation: formData.ventilation,
+        SensorStatus: formData.sensorStatus,
+        ElectronicScale: formData.electronicScale,
+        Dimensions: formData.dimensions,
+        Notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
       // Debug: Log request data

@@ -20,19 +20,20 @@ export interface CellDetails {
 export interface UpdateCellRequest {
   productName?: string;
   batchNumber?: string;
-  maxCapacity?: number;
-  currentAmount?: number;
-  status?: string;
-  zone?: string;
-  notes?: string;
+  MaxCapacity?: number;  // Match backend DTO
+  CurrentCapacity?: number;  // Match backend DTO
+  Status?: string;  // Match backend DTO
+  Zone?: string;  // Match backend DTO
+  AssignedStaff?: string;  // Match backend DTO
+  Notes?: string;  // Match backend DTO
   
   // Environment fields
-  temperature?: string;
-  humidity?: string;
-  ventilation?: string;
-  sensorStatus?: string;
-  electronicScale?: string;
-  dimensions?: string;
+  Temperature?: string;  // Match backend DTO
+  Humidity?: string;  // Match backend DTO
+  Ventilation?: string;  // Match backend DTO
+  SensorStatus?: string;  // Match backend DTO
+  ElectronicScale?: string;  // Match backend DTO
+  Dimensions?: string;  // Match backend DTO
 }
 
 export interface ImportGoodsRequest {

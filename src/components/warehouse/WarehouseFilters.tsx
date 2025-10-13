@@ -26,12 +26,9 @@ const WarehouseFilters: React.FC<WarehouseFiltersProps> = ({
     const loadFilterOptions = async () => {
       try {
         setLoading(true);
-        console.log('🔍 Loading filter options for warehouse:', warehouseId);
         const options = await warehouseService.getFilterOptions(warehouseId);
-        console.log('📊 Filter options loaded:', options);
         setFilterOptions(options);
       } catch (error) {
-        console.error('❌ Error loading filter options:', error);
         // Fallback to empty options
         setFilterOptions({
           products: [],

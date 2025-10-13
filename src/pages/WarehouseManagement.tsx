@@ -233,7 +233,7 @@ const WarehouseManagement: React.FC = () => {
             productName: position.productName || null,
             capacity: capacity,
             status: capacity === 0 ? 'empty' : 
-                    capacity < 40 ? 'low' : 
+                    capacity > 0 && capacity < 40 ? 'low' : 
                     capacity >= 40 && capacity <= 69 ? 'medium' : 
                     capacity >= 70 && capacity <= 80 ? 'high' : 
                     capacity > 80 && capacity < 100 ? 'full' : 
@@ -594,23 +594,16 @@ const WarehouseManagement: React.FC = () => {
   };
   // Filter cells based on filters and search query
   const filterCells = () => {
-    console.log('🔍 Filtering cells with filters:', filters);
-    console.log('🔍 Total cells:', warehouseCells.length);
-    
     return warehouseCells.filter(cell => {
       // Only show cells of type 'cell' in the main view (not paths or empty)
       if (cell.type !== 'cell') {
         return false;
       }
       
-      // Apply status filter based on capacity and product presence
+      // Apply status filter based on capacity only
       if (filters.status !== 'all') {
         const capacity = cell.capacity || 0;
-        const hasProduct = !!(cell.product || cell.productName);
-        const currentAmount = cell.currentAmount || 0;
         let matchesStatus = false;
-        
-        console.log(`🔍 Cell ${cell.code}: capacity=${capacity}, hasProduct=${hasProduct}, currentAmount=${currentAmount}`);
         
         switch (filters.status) {
           case 'empty':
@@ -641,8 +634,6 @@ const WarehouseManagement: React.FC = () => {
             matchesStatus = true;
         }
         
-        console.log(`🔍 Cell ${cell.code} matches status ${filters.status}: ${matchesStatus}`);
-        
         if (!matchesStatus) {
           return false;
         }
@@ -651,7 +642,6 @@ const WarehouseManagement: React.FC = () => {
       // Apply product filter - check both product and productName
       if (filters.product !== 'all') {
         const cellProduct = cell.product || cell.productName;
-        console.log(`🔍 Cell ${cell.code} product filter: cellProduct="${cellProduct}", filter="${filters.product}"`);
         if (cellProduct !== filters.product) {
           return false;
         }

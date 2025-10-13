@@ -53,7 +53,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   
   // Debug effect to track cellProducts changes - DISABLED
   // useEffect(() => {
-  //   console.log('🔄 cellProducts state changed:', cellProducts, 'Length:', cellProducts?.length);
   // }, [cellProducts]);
   // Update local state when cell prop changes
   useEffect(() => {
@@ -64,33 +63,19 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     
     // Force refresh data when component mounts or cell changes
     if (cell.id) {
-      // console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
       refreshCellData();
     }
   }, [cell.id, cell.warehouseId]);
 
-  // Debug effect to track cellData changes - DISABLED
-  // useEffect(() => {
-  //   console.log('🔄 cellData changed:', {
-  //     temperature: cellData.temperature,
-  //     humidity: cellData.humidity,
-  //     ventilation: cellData.ventilation,
-  //     sensorStatus: cellData.sensorStatus,
-  //     electronicScale: cellData.electronicScale,
-  //     dimensions: cellData.dimensions
-  //   });
-  // }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
 
 
   // Load cell products when component mounts or cell changes
   useEffect(() => {
     const loadCellProducts = async () => {
       try {
-        // console.log('🔄 Loading cell products on mount for cell:', cell.id);
         
         // Check if this is an empty cell (negative ID)
         if (isEmptyCell(cell.id)) {
-          console.log('Empty cell detected, skipping cell products load');
           setCellProducts([]);
           return;
         }
@@ -102,30 +87,21 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         }
         
         // Get all products in this cell from WarehouseCellProducts
-        // console.log('🔍 Loading products for cell:', cell.id);
         try {
           const cellProductsResponse = await apiService.get(`/importorders/cell-products/${cell.id}`) as any[];
-          // console.log('📦 Cell products response on mount:', cellProductsResponse);
-          // console.log('📦 Cell products length on mount:', cellProductsResponse?.length);
           
           if (cellProductsResponse && cellProductsResponse.length > 0) {
-            // console.log('✅ Using data from WarehouseCellProducts on mount');
-            // console.log('🔄 Setting cellProducts to:', cellProductsResponse);
             setCellProducts(cellProductsResponse);
           } else {
-            // console.log('⚠️ No data in WarehouseCellProducts on mount, using fallback...');
             // Fallback: get from ImportOrderDetails
             const importOrdersResponse = await apiService.get(`/importorders?warehouseId=${warehouseId}`) as any;
-            // console.log('📋 All import orders on mount:', importOrdersResponse);
             
             // Check if response is an array or has data property
             const orders = Array.isArray(importOrdersResponse) ? importOrdersResponse : (importOrdersResponse?.data || []);
-            // console.log('📋 Orders array on mount:', orders);
             
             const cellProductsFromDetails = orders
               .filter((order: any) => order.orderType === 'Import')
               .flatMap((order: any) => {
-                // console.log('📦 Processing order on mount:', order.orderNumber, 'with details:', order.importOrderDetails);
                 return order.importOrderDetails?.filter((detail: any) => detail.warehouseCellId === cell.id) || [];
               })
               .map((detail: any) => ({
@@ -142,7 +118,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                 orderDate: detail.orderDate
               }));
             
-            // console.log('📦 Cell products from ImportOrderDetails on mount:', cellProductsFromDetails);
             setCellProducts(cellProductsFromDetails);
           }
         } catch (error) {
@@ -160,12 +135,10 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Function to refresh cell data
   const refreshCellData = useCallback(async () => {
     try {
-      // console.log('🚀 refreshCellData called for cell:', cell.id);
       setIsLoading(true);
       
       // Check if this is an empty cell (negative ID)
       if (isEmptyCell(cell.id)) {
-        console.log('Empty cell detected, skipping API calls');
         setIsLoading(false);
         return;
       }
@@ -176,7 +149,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         return;
       }
       
-      // console.log('🔄 Refreshing cell data from API...');
       
       // Get cell basic info from proper endpoint with cache busting
       const timestamp = new Date().getTime();
@@ -184,7 +156,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       const updatedCell = cellResponse;
       
       // Debug: Log environment data from API - DISABLED
-      // console.log('🔍 Environment data from API:', {
       //   temperature: updatedCell.temperature,
       //   humidity: updatedCell.humidity,
       //   ventilation: updatedCell.ventilation,
@@ -194,50 +165,26 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       // });
       
       // Get all products in this cell from WarehouseCellProducts
-      // console.log('🔍 Loading products for cell:', cell.id);
       let loadedCellProducts: any[] = [];
       
       try {
         const cellProductsResponse = await apiService.get(`/importorders/cell-products/${cell.id}`) as any[];
-        // console.log('📦 Cell products response:', cellProductsResponse);
-        // console.log('📦 Cell products length:', cellProductsResponse?.length);
         
         if (cellProductsResponse && cellProductsResponse.length > 0) {
-          // console.log('✅ Using data from WarehouseCellProducts');
-          // console.log('🔄 Setting cellProducts to:', cellProductsResponse);
           
-          // Debug first product details
-          // if (cellProductsResponse[0]) {
-          //   console.log('🔍 First product details:', {
-          //     id: cellProductsResponse[0].id,
-          //     productId: cellProductsResponse[0].productId,
-          //     productName: cellProductsResponse[0].productName,
-          //     quantity: cellProductsResponse[0].quantity,
-          //     batchNumber: cellProductsResponse[0].batchNumber,
-          //     productionDate: cellProductsResponse[0].productionDate,
-          //     expiryDate: cellProductsResponse[0].expiryDate,
-          //     supplier: cellProductsResponse[0].supplier,
-          //     orderNumber: cellProductsResponse[0].orderNumber,
-          //     orderDate: cellProductsResponse[0].orderDate
-          //   });
-          // }
           
           loadedCellProducts = cellProductsResponse;
           setCellProducts(cellProductsResponse);
         } else {
-          // console.log('⚠️ No data in WarehouseCellProducts, using fallback...');
           // Fallback: get from ImportOrderDetails
           const importOrdersResponse = await apiService.get(`/importorders?warehouseId=${warehouseId}`) as any;
-          // console.log('📋 All import orders:', importOrdersResponse);
           
           // Check if response is an array or has data property
           const orders = Array.isArray(importOrdersResponse) ? importOrdersResponse : (importOrdersResponse?.data || []);
-          // console.log('📋 Orders array:', orders);
           
           const cellProductsFromDetails = orders
             .filter((order: any) => order.orderType === 'Import')
             .flatMap((order: any) => {
-              // console.log('📦 Processing order:', order.orderNumber, 'with details:', order.importOrderDetails);
               return order.importOrderDetails?.filter((detail: any) => detail.warehouseCellId === cell.id) || [];
             })
             .map((detail: any) => ({
@@ -254,7 +201,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               orderDate: detail.orderDate
             }));
           
-          // console.log('📦 Cell products from ImportOrderDetails:', cellProductsFromDetails);
           loadedCellProducts = cellProductsFromDetails;
           setCellProducts(cellProductsFromDetails);
         }
@@ -267,15 +213,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       if (updatedCell) {
         // Check if cell is empty (no products)
         const isEmpty = loadedCellProducts.length === 0;
-        
-        // console.log('🔄 Refreshing cell data:', {
-        //   cellId: cell.id,
-        //   updatedCell,
-        //   isEmpty,
-        //   currentAmount: updatedCell.currentAmount,
-        //   productName: updatedCell.productName,
-        //   loadedCellProducts: loadedCellProducts
-        // });
         
         // Calculate actual current amount from loadedCellProducts (import - export)
         const actualCurrentAmount = loadedCellProducts && loadedCellProducts.length > 0 
@@ -314,16 +251,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         // Force re-render by updating refresh key
         setRefreshKey(prev => prev + 1);
         
-        // Debug: Log updated cell data
-        // console.log('✅ Cell data refreshed:', {
-        //   temperature: newCellData.temperature,
-        //   humidity: newCellData.humidity,
-        //   ventilation: newCellData.ventilation,
-        //   sensorStatus: newCellData.sensorStatus,
-        //   electronicScale: newCellData.electronicScale,
-        //   dimensions: newCellData.dimensions
-        // });
-        
         // Update formData with new values from API
         setFormData({
           dimensions: newCellData.dimensions || '',
@@ -344,26 +271,10 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
               // Force update timestamp to trigger re-render
               lastUpdated: new Date().toISOString()
             };
-            console.log('🔄 Force updating cellData:', {
-              temperature: updatedData.temperature,
-              humidity: updatedData.humidity,
-              ventilation: updatedData.ventilation,
-              sensorStatus: updatedData.sensorStatus,
-              electronicScale: updatedData.electronicScale,
-              dimensions: updatedData.dimensions
-            });
             return updatedData;
           });
         }, 100);
         
-        // console.log('🔄 FormData updated with new values:', {
-        //   temperature: newCellData.temperature || '',
-        //   humidity: newCellData.humidity || '',
-        //   ventilation: newCellData.ventilation || '',
-        //   sensorStatus: newCellData.sensorStatus || '',
-        //   electronicScale: newCellData.electronicScale || '',
-        //   dimensions: newCellData.dimensions || ''
-        // });
         
         // Update parent component
         if (onCellUpdate) {
@@ -673,22 +584,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         Notes: `Cập nhật thông tin môi trường: Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
-      // Debug: Log request data - DISABLED
-      // console.log('🔍 Sending update request:', {
-      //   warehouseId: cell.warehouseId,
-      //   cellId: cell.id,
-      //   updateData
-      // });
-      
-      // Debug: Log environment fields specifically - DISABLED
-      // console.log('🌡️ Environment fields being sent:', {
-      //   Temperature: updateData.Temperature,
-      //   Humidity: updateData.Humidity,
-      //   Ventilation: updateData.Ventilation,
-      //   SensorStatus: updateData.SensorStatus,
-      //   ElectronicScale: updateData.ElectronicScale,
-      //   Dimensions: updateData.Dimensions
-      // });
 
       const response = await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       
@@ -1632,7 +1527,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             }));
           }, 100);
         } else {
-          // console.log('🔄 No activities found for cell:', cell.id);
           
           // Clear activities
           setCellData((prevData: any) => ({
@@ -1658,7 +1552,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         }
       ];
       
-      // console.log('🔄 Using mock activities due to error:', error);
       
       setCellData((prevData: any) => ({
         ...prevData,
@@ -1995,7 +1888,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                     <span className="text-gray-600">Nhiệt độ:</span>
                     {isEditing ? <input type="text" name="temperature" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.temperature} onChange={handleInputChange} placeholder="26°C" /> : <span className="font-medium flex items-center">
                       {(() => {
-                        // console.log('🌡️ Rendering temperature:', cellData.temperature);
                         return cellData.temperature || 'Chưa có thông tin';
                       })()}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />

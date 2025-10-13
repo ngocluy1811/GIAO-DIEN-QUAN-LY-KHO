@@ -37,6 +37,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     activity: true
   });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
   // Create a local copy of cell data that we can modify
   const [cellData, setCellData] = useState({
     ...cell
@@ -51,12 +52,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // }, [cellProducts]);
   // Update local state when cell prop changes
   useEffect(() => {
-    setCellData({
-      ...cell
-    });
+    // Don't set cellData immediately - wait for API response
+    // setCellData({
+    //   ...cell
+    // });
     
     // Force refresh data when component mounts or cell changes
     if (cell.id) {
+      console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
       refreshCellData();
     }
   }, [cell.id, cell.warehouseId]);
@@ -73,13 +76,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     });
   }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
 
-  // Force refresh on component mount
-  useEffect(() => {
-    if (cell.id && cell.warehouseId) {
-      console.log('🚀 Component mounted, forcing refresh for cell:', cell.id);
-      refreshCellData();
-    }
-  }, [cell.id, cell.warehouseId]);
 
   // Load cell products when component mounts or cell changes
   useEffect(() => {
@@ -152,6 +148,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   const refreshCellData = useCallback(async () => {
     try {
       console.log('🚀 refreshCellData called for cell:', cell.id);
+      setIsLoading(true);
       const warehouseId = cell.warehouseId || cellData.warehouseId;
       if (!warehouseId) {
         console.warn('No warehouseId found for cell:', cell);
@@ -354,6 +351,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       }
     } catch (error) {
       console.error('Error refreshing cell data:', error);
+    } finally {
+      setIsLoading(false);
     }
   }, [cell.id, cell.warehouseId, cellData.warehouseId, onCellUpdate]);
 
@@ -1846,6 +1845,33 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   useEffect(() => {
     loadAvailableProducts();
   }, [loadAvailableProducts]);
+  // Show loading state while fetching data
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+          <div className="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
+            <h2 className="text-lg font-semibold flex items-center">
+              <span className="bg-white text-indigo-600 h-7 w-7 rounded-full flex items-center justify-center mr-2 font-bold">
+                {cellData.code?.charAt(0) || '?'}
+              </span>
+              Chi tiết vị trí {cellData.code}
+            </h2>
+            <button onClick={onClose} className="text-white hover:text-gray-200">
+              <XIcon className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex items-center justify-center p-8">
+            <div className="flex flex-col items-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+              <p className="mt-2 text-gray-600">Đang tải dữ liệu...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div key={refreshKey} className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">

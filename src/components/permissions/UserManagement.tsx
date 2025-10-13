@@ -285,6 +285,8 @@ const UserManagement: React.FC = () => {
         console.log('🔍 userData.password is not empty:', !!(userData.password && userData.password.trim() !== ''));
         console.log('🔍 userData.password value:', JSON.stringify(userData.password));
         console.log('🔍 userData.password type:', typeof userData.password);
+        console.log('🔍 userData.actualPassword:', userData.actualPassword);
+        console.log('🔍 userData keys:', Object.keys(userData));
         // console.log('twoFactorEnabled in updateData:', updateData.twoFactorEnabled);
         // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
         

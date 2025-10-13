@@ -223,10 +223,12 @@ const WarehouseManagement: React.FC = () => {
           const maxCapacity = position.maxCapacity || 1000;
           const capacity = maxCapacity > 0 ? Math.round((currentAmount / maxCapacity) * 100) : 0;
           const hasProduct = !!(position.productName && position.productName.trim());
+          const code = `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`;
+          
           
           return {
             id: position.id,
-            code: `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`,
+            code,
             type: 'cell' as const,
             position: { x: position.column - 1, y: position.row - 1 },
             product: position.productName || null,
@@ -345,30 +347,42 @@ const WarehouseManagement: React.FC = () => {
                 const updatedCells = prevCells.map(existingCell => {
                   const updatedCell = cellsData.find((c: any) => c.id === existingCell.id);
                   if (updatedCell) {
+                    // Recalculate capacity and status based on currentAmount and maxCapacity
+                    const currentAmount = updatedCell.currentAmount !== undefined ? updatedCell.currentAmount : existingCell.currentAmount;
+                    const maxCapacity = updatedCell.maxCapacity !== undefined ? updatedCell.maxCapacity : existingCell.maxCapacity;
+                    const capacity = maxCapacity > 0 ? Math.round((currentAmount / maxCapacity) * 100) : 0;
+                    const status = capacity === 0 ? 'empty' : 
+                                  capacity > 0 && capacity < 40 ? 'low' : 
+                                  capacity >= 40 && capacity <= 69 ? 'medium' : 
+                                  capacity >= 70 && capacity <= 80 ? 'high' : 
+                                  capacity > 80 && capacity < 100 ? 'full' : 
+                                  capacity === 100 ? 'warning' : 'empty';
+                    
                     // Merge updated data with existing cell data
                     return {
                       ...existingCell,
                       // Update basic info
-                      currentAmount: updatedCell.currentAmount || existingCell.currentAmount,
-                      capacity: updatedCell.capacity || existingCell.capacity,
-                      status: updatedCell.status || existingCell.status,
+                      currentAmount: currentAmount,
+                      maxCapacity: maxCapacity,
+                      capacity: capacity,
+                      status: status,
                       // Update product information
-                      productName: updatedCell.productName || existingCell.productName,
-                      batchNumber: updatedCell.batchNumber || existingCell.batchNumber,
-                      productionDate: updatedCell.productionDate || existingCell.productionDate,
-                      expiryDate: updatedCell.expiryDate || existingCell.expiryDate,
-                      supplier: updatedCell.supplier || existingCell.supplier,
-                      lastUpdated: updatedCell.lastUpdated || existingCell.lastUpdated,
+                      productName: updatedCell.productName !== undefined ? updatedCell.productName : existingCell.productName,
+                      batchNumber: updatedCell.batchNumber !== undefined ? updatedCell.batchNumber : existingCell.batchNumber,
+                      productionDate: updatedCell.productionDate !== undefined ? updatedCell.productionDate : existingCell.productionDate,
+                      expiryDate: updatedCell.expiryDate !== undefined ? updatedCell.expiryDate : existingCell.expiryDate,
+                      supplier: updatedCell.supplier !== undefined ? updatedCell.supplier : existingCell.supplier,
+                      lastUpdated: updatedCell.lastUpdated !== undefined ? updatedCell.lastUpdated : existingCell.lastUpdated,
                       // Update environment information
-                      temperature: updatedCell.temperature || existingCell.temperature,
-                      humidity: updatedCell.humidity || existingCell.humidity,
-                      ventilation: updatedCell.ventilation || existingCell.ventilation,
-                      sensorStatus: updatedCell.sensorStatus || existingCell.sensorStatus,
-                      electronicScale: updatedCell.electronicScale || existingCell.electronicScale,
+                      temperature: updatedCell.temperature !== undefined ? updatedCell.temperature : existingCell.temperature,
+                      humidity: updatedCell.humidity !== undefined ? updatedCell.humidity : existingCell.humidity,
+                      ventilation: updatedCell.ventilation !== undefined ? updatedCell.ventilation : existingCell.ventilation,
+                      sensorStatus: updatedCell.sensorStatus !== undefined ? updatedCell.sensorStatus : existingCell.sensorStatus,
+                      electronicScale: updatedCell.electronicScale !== undefined ? updatedCell.electronicScale : existingCell.electronicScale,
                       // Update staff information
-                      staffResponsible: updatedCell.staffResponsible || existingCell.staffResponsible,
+                      staffResponsible: updatedCell.staffResponsible !== undefined ? updatedCell.staffResponsible : existingCell.staffResponsible,
                       // Update activities
-                      activities: updatedCell.activities || existingCell.activities || []
+                      activities: updatedCell.activities !== undefined ? updatedCell.activities : existingCell.activities || []
                     };
                   }
                   return existingCell;
@@ -407,24 +421,36 @@ const WarehouseManagement: React.FC = () => {
                 const updatedCells = prevCells.map(existingCell => {
                   const updatedCell = cellsData.find((c: any) => c.id === existingCell.id);
                   if (updatedCell) {
+                    // Recalculate capacity and status based on currentAmount and maxCapacity
+                    const currentAmount = updatedCell.currentAmount !== undefined ? updatedCell.currentAmount : existingCell.currentAmount;
+                    const maxCapacity = updatedCell.maxCapacity !== undefined ? updatedCell.maxCapacity : existingCell.maxCapacity;
+                    const capacity = maxCapacity > 0 ? Math.round((currentAmount / maxCapacity) * 100) : 0;
+                    const status = capacity === 0 ? 'empty' : 
+                                  capacity > 0 && capacity < 40 ? 'low' : 
+                                  capacity >= 40 && capacity <= 69 ? 'medium' : 
+                                  capacity >= 70 && capacity <= 80 ? 'high' : 
+                                  capacity > 80 && capacity < 100 ? 'full' : 
+                                  capacity === 100 ? 'warning' : 'empty';
+                    
                     return {
                       ...existingCell,
-                      currentAmount: updatedCell.currentAmount || existingCell.currentAmount,
-                      capacity: updatedCell.capacity || existingCell.capacity,
-                      status: updatedCell.status || existingCell.status,
-                      productName: updatedCell.productName || existingCell.productName,
-                      batchNumber: updatedCell.batchNumber || existingCell.batchNumber,
-                      productionDate: updatedCell.productionDate || existingCell.productionDate,
-                      expiryDate: updatedCell.expiryDate || existingCell.expiryDate,
-                      supplier: updatedCell.supplier || existingCell.supplier,
-                      lastUpdated: updatedCell.lastUpdated || existingCell.lastUpdated,
-                      temperature: updatedCell.temperature || existingCell.temperature,
-                      humidity: updatedCell.humidity || existingCell.humidity,
-                      ventilation: updatedCell.ventilation || existingCell.ventilation,
-                      sensorStatus: updatedCell.sensorStatus || existingCell.sensorStatus,
-                      electronicScale: updatedCell.electronicScale || existingCell.electronicScale,
-                      staffResponsible: updatedCell.staffResponsible || existingCell.staffResponsible,
-                      activities: updatedCell.activities || existingCell.activities || []
+                      currentAmount: currentAmount,
+                      maxCapacity: maxCapacity,
+                      capacity: capacity,
+                      status: status,
+                      productName: updatedCell.productName !== undefined ? updatedCell.productName : existingCell.productName,
+                      batchNumber: updatedCell.batchNumber !== undefined ? updatedCell.batchNumber : existingCell.batchNumber,
+                      productionDate: updatedCell.productionDate !== undefined ? updatedCell.productionDate : existingCell.productionDate,
+                      expiryDate: updatedCell.expiryDate !== undefined ? updatedCell.expiryDate : existingCell.expiryDate,
+                      supplier: updatedCell.supplier !== undefined ? updatedCell.supplier : existingCell.supplier,
+                      lastUpdated: updatedCell.lastUpdated !== undefined ? updatedCell.lastUpdated : existingCell.lastUpdated,
+                      temperature: updatedCell.temperature !== undefined ? updatedCell.temperature : existingCell.temperature,
+                      humidity: updatedCell.humidity !== undefined ? updatedCell.humidity : existingCell.humidity,
+                      ventilation: updatedCell.ventilation !== undefined ? updatedCell.ventilation : existingCell.ventilation,
+                      sensorStatus: updatedCell.sensorStatus !== undefined ? updatedCell.sensorStatus : existingCell.sensorStatus,
+                      electronicScale: updatedCell.electronicScale !== undefined ? updatedCell.electronicScale : existingCell.electronicScale,
+                      staffResponsible: updatedCell.staffResponsible !== undefined ? updatedCell.staffResponsible : existingCell.staffResponsible,
+                      activities: updatedCell.activities !== undefined ? updatedCell.activities : existingCell.activities || []
                     };
                   }
                   return existingCell;
@@ -603,7 +629,9 @@ const WarehouseManagement: React.FC = () => {
       // Apply status filter based on capacity only
       if (filters.status !== 'all') {
         const capacity = cell.capacity || 0;
+        const hasProduct = !!(cell.product || cell.productName);
         let matchesStatus = false;
+        
         
         switch (filters.status) {
           case 'empty':
@@ -633,6 +661,7 @@ const WarehouseManagement: React.FC = () => {
           default:
             matchesStatus = true;
         }
+        
         
         if (!matchesStatus) {
           return false;

@@ -832,6 +832,9 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         return;
       }
 
+      // Ensure scheduledDate is in UTC format
+      const scheduledDate = new Date(maintenanceData.scheduledDate + 'T00:00:00.000Z');
+      
       const requestData = {
         title: maintenanceData.title,
         description: maintenanceData.description,
@@ -839,7 +842,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         maintenanceType: maintenanceData.maintenanceType,
         priority: maintenanceData.priority,
         assignedTo: maintenanceData.assignedTo,
-        scheduledDate: maintenanceData.scheduledDate,
+        scheduledDate: scheduledDate.toISOString(),
         estimatedDuration: maintenanceData.estimatedDuration,
         notes: maintenanceData.notes,
         warehouseId: cell.warehouseId,

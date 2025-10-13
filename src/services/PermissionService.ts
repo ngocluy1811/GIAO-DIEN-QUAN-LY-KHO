@@ -108,14 +108,24 @@ class PermissionService {
       return false;
     }
     
-    // For TeamLeader role, give basic permissions
-    if (this.userRole === 'TeamLeader') {
+    // For TeamLeader role, give team leader permissions
+    if (this.userRole === 'TeamLeader' || this.userRole === 'team_leader') {
       const teamLeaderPermissions = [
-        'view_attendance',
-        'view_leave_requests', 
-        'view_employees',
-        'view_warehouse',
-        'view_products'
+        // Chấm công (có thể quản lý)
+        'view_attendance', 'create_attendance', 'edit_attendance', 
+        'approve_attendance', 'reject_attendance',
+        
+        // Quản lý nhân viên (có thể xem và quản lý)
+        'view_employees', 'view_employee_performance', 'assign_staff',
+        
+        // Báo cáo (có thể xem và xuất)
+        'view_reports', 'export_reports', 'print_reports',
+        
+        // Quản lý thông báo (có thể tạo và quản lý)
+        'view_notifications', 'create_notifications', 'edit_notifications',
+        
+        // Dashboard (chỉ xem)
+        'view_dashboard'
       ];
       return teamLeaderPermissions.includes(permission);
     }

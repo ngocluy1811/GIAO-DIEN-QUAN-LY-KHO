@@ -114,7 +114,7 @@ class PermissionService {
       const teamLeaderPermissions = [
         // Chấm công (có thể quản lý)
         'view_attendance', 'create_attendance', 'edit_attendance', 
-        'approve_attendance', 'reject_attendance',
+        'approve_attendance', 'reject_attendance', 'menu_attendance',
         
         // Quản lý nhân viên (có thể xem và quản lý)
         'view_employees', 'view_employee_performance', 'assign_staff',
@@ -126,7 +126,10 @@ class PermissionService {
         'view_notifications', 'create_notifications', 'edit_notifications',
         
         // Dashboard (chỉ xem)
-        'view_dashboard'
+        'view_dashboard',
+        
+        // Menu permissions
+        'menu_employees', 'menu_reports', 'menu_notifications', 'menu_dashboard'
       ];
       const hasPermission = teamLeaderPermissions.includes(permission);
       console.log(`🔍 TeamLeader permission "${permission}": ${hasPermission}`);

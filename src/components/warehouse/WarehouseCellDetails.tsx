@@ -1234,7 +1234,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             name: newStaff.name,
             present: newStaff.present
           }];
-          console.log('🔄 Force update - REPLACING staff list:', newStaffList);
+          // Debug logs removed for cleaner console
           return {
             ...prevData,
             staffResponsible: newStaffList

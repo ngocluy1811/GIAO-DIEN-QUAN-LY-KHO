@@ -99,8 +99,8 @@ class PermissionService {
   hasPermission(permission: string): boolean {
     if (!permission) return false;
     
-    // Debug logging
-    console.log(`🔍 Checking permission "${permission}" for role "${this.userRole}" with permissions:`, this.permissions);
+    // Debug logging - disabled for production
+    // console.log(`🔍 Checking permission "${permission}" for role "${this.userRole}" with permissions:`, this.permissions);
     
     // Ensure permissions is an array
     if (!Array.isArray(this.permissions)) {
@@ -123,22 +123,51 @@ class PermissionService {
     // For warehouse role, give warehouse permissions
     if (this.userRole === 'warehouse' || this.userRole === 'Warehouse') {
       const warehousePermissions = [
-        'view_warehouse', 'view_cell_details', 'use_warehouse_filters', 'view_products',
-        'import_products', 'export_products', 'track_products', 'manage_inventory',
-        'view_dashboard', 'perform_inventory_check', 'view_inventory_check_history',
-        'view_leave_requests', 'create_leave_requests', 'view_notifications'
+        // Warehouse management
+        'view_warehouse', 'edit_warehouse', 'view_cell_details', 'use_warehouse_filters',
+        'drag_drop_position', 'transfer_goods', 'manage_clusters', 'create_cluster', 'empty_cell',
+        
+        // Products management
+        'view_products', 'manage_products', 'edit_products', 'import_products', 'export_products',
+        'view_categories', 'manage_categories', 'edit_categories',
+        
+        // Reports
+        'view_reports', 'export_reports', 'print_reports',
+        
+        // Inventory check
+        'inventory_check', 'initiate_inventory_check', 'perform_inventory_check',
+        
+        // Import/Export orders
+        'view_import_export_orders', 'create_import_orders', 'create_export_orders',
+        'edit_import_export_orders', 'print_import_export_orders',
+        
+        // Batches (lô hàng)
+        'view_batches', 'manage_batches', 'edit_batches',
+        
+        // Customers (khách hàng)
+        'view_customers', 'manage_customers', 'edit_customers',
+        
+        // Suppliers (nhà cung cấp)
+        'view_suppliers', 'manage_suppliers', 'edit_suppliers',
+        
+        // Notifications
+        'view_notifications', 'create_notifications', 'edit_notifications',
+        
+        // Alerts (cảnh báo)
+        'view_alerts', 'manage_alerts', 'create_alert',
+        
+        // Dashboard
+        'view_dashboard'
       ];
       const hasPermission = warehousePermissions.includes(permission);
-      console.log(`🔍 Warehouse permission check: ${permission} = ${hasPermission}`);
       return hasPermission;
     }
     
-    // For sales role, give sales permissions
+    // For sales role, give sales permissions (chỉ xem cơ bản)
     if (this.userRole === 'sales' || this.userRole === 'Sales') {
       const salesPermissions = [
-        'view_products', 'view_warehouse', 'export_products', 'view_reports', 
-        'view_dashboard', 'view_alerts', 'view_leave_requests', 'create_leave_requests', 
-        'view_notifications'
+        'view_products', 'view_warehouse', 'view_reports', 'view_dashboard', 
+        'view_leave_requests', 'create_leave_requests', 'view_notifications'
       ];
       return salesPermissions.includes(permission);
     }

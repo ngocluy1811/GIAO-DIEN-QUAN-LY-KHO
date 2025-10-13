@@ -277,16 +277,17 @@ const UserManagement: React.FC = () => {
           ...(userData.actualPassword && { actualPassword: userData.actualPassword })
         };
         
-        console.log('🔍 Update data being sent:', updateData);
-        console.log('🔍 Selected user ID:', selectedUserId);
-        console.log('🔍 Password field:', userData.password);
-        console.log('🔍 Password in updateData:', updateData.password);
-        console.log('🔍 userData.password exists:', !!userData.password);
-        console.log('🔍 userData.password is not empty:', !!(userData.password && userData.password.trim() !== ''));
-        console.log('🔍 userData.password value:', JSON.stringify(userData.password));
-        console.log('🔍 userData.password type:', typeof userData.password);
-        console.log('🔍 userData.actualPassword:', userData.actualPassword);
-        console.log('🔍 userData keys:', Object.keys(userData));
+        // Debug logs disabled for production
+        // console.log('🔍 Update data being sent:', updateData);
+        // console.log('🔍 Selected user ID:', selectedUserId);
+        // console.log('🔍 Password field:', userData.password);
+        // console.log('🔍 Password in updateData:', updateData.password);
+        // console.log('🔍 userData.password exists:', !!userData.password);
+        // console.log('🔍 userData.password is not empty:', !!(userData.password && userData.password.trim() !== ''));
+        // console.log('🔍 userData.password value:', JSON.stringify(userData.password));
+        // console.log('🔍 userData.password type:', typeof userData.password);
+        // console.log('🔍 userData.actualPassword:', userData.actualPassword);
+        // console.log('🔍 userData keys:', Object.keys(userData));
         // console.log('twoFactorEnabled in updateData:', updateData.twoFactorEnabled);
         // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
         

@@ -132,6 +132,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         return;
       }
       
+      console.log('🔄 Refreshing cell data from API...');
+      
       // Get cell basic info from proper endpoint
       const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}`) as any;
       const updatedCell = cellResponse;
@@ -261,6 +263,16 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         };
         
         setCellData(newCellData);
+        
+        // Debug: Log updated cell data
+        console.log('✅ Cell data refreshed:', {
+          temperature: newCellData.temperature,
+          humidity: newCellData.humidity,
+          ventilation: newCellData.ventilation,
+          sensorStatus: newCellData.sensorStatus,
+          electronicScale: newCellData.electronicScale,
+          dimensions: newCellData.dimensions
+        });
         
         // Update parent component
         if (onCellUpdate) {
@@ -502,23 +514,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     };
   }, [cell.id]);
 
-  // Helper function to update cell data and notify parent component
-  const updateCellData = (updatedData: any) => {
-    const newCellData = {
-      ...cellData,
-      ...updatedData
-    };
-    // Calculate capacity percentage
-    if ('currentAmount' in updatedData && (cellData.maxCapacity || cellData.capacity)) {
-      const maxCapacity = cellData.maxCapacity || cellData.capacity;
-      newCellData.capacity = Math.round(newCellData.currentAmount / maxCapacity * 100);
-    }
-    setCellData(newCellData);
-    // Notify parent component if callback exists
-    if (onCellUpdate) {
-      onCellUpdate(newCellData);
-    }
-  };
   // Add a new activity to the cell's activity log
   const toggleSection = (section: string) => {
     setExpandedSections(prev => ({
@@ -574,16 +569,8 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
 
       await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       
-      // Update local state - ONLY size, capacity and environment
-      updateCellData({
-        dimensions: formData.dimensions,
-        maxCapacity: formData.maxCapacity,
-        temperature: formData.temperature,
-        humidity: formData.humidity,
-        ventilation: formData.ventilation,
-        sensorStatus: formData.sensorStatus,
-        electronicScale: formData.electronicScale
-      });
+      // Reload data from API to get the latest data
+      await refreshCellData();
       
       setIsEditing(false);
       

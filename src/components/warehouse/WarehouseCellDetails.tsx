@@ -1179,7 +1179,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
 
       // Since we're replacing the staff list completely, no need to check for duplicates
       // The new staff will replace any existing staff
-      console.log('🔄 Replacing all existing staff with new staff:', newStaff.name);
+      // Debug logs removed for cleaner console
 
       // Use the new warehouse service
       const { warehouseService } = await import('../../services/WarehouseService');
@@ -1208,9 +1208,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           present: newStaff.present
         }];
         
-      console.log('🔄 REPLACING staff list completely');
-      console.log('🔄 New staff to replace with:', newStaff);
-      console.log('🔄 New staff array (replacement):', updatedStaff);
+      // Debug logs removed for cleaner console
       
       const updatedCellData = {
           staffResponsible: updatedStaff,
@@ -1224,9 +1222,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           staffResponsible: [...updatedStaff], // Create new array reference
           assignedStaff: newStaff.name
         };
-        console.log('🔄 Updating staff data:', newData);
-        console.log('🔄 New staff array:', newData.staffResponsible);
-        console.log('🔄 Previous staff array:', prevData.staffResponsible);
+        // Debug logs removed for cleaner console
         return newData;
       });
       

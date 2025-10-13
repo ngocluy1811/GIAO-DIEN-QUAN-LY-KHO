@@ -21,16 +21,14 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
     const loadMaintenanceData = async () => {
       if (loadingMaintenance || cells.length === 0) return;
       
-      console.log('🔧 WarehouseGrid: Starting to load maintenance data for cells:', cells.map(c => c.id));
+      // Debug logs removed for cleaner console
       setLoadingMaintenance(true);
       try {
         // Get all cell IDs
         const cellIds = cells.map(cell => cell.id).join(',');
         
         // Call bulk API to get maintenance data for all cells at once
-        console.log('🔧 Loading maintenance data for cells:', cellIds);
         const response = await apiService.get(`/maintenance/cells/bulk?cellIds=${cellIds}`) as any;
-        console.log('🔧 Maintenance bulk response:', response);
         
         if (response.success && response.data) {
           // Convert the response data to our maintenance map format
@@ -39,12 +37,12 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
             const cellId = parseInt(cellIdStr);
             const maintenance = response.data[cellId];
             if (maintenance) {
-              console.log('🔧 Found active maintenance for cell:', cellId, maintenance);
+              // Debug logs removed for cleaner console
               maintenanceMap[cellId] = maintenance;
             }
           });
           
-          console.log('🔧 Final maintenance map:', maintenanceMap);
+          // Debug logs removed for cleaner console
           setMaintenanceData(maintenanceMap);
         }
       } catch (error) {
@@ -99,10 +97,10 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
   // Listen for maintenance updates from other components
   useEffect(() => {
     const handleMaintenanceUpdate = (event: CustomEvent) => {
-      console.log('🔧 WarehouseGrid received maintenance update:', event.detail);
+      // Debug logs removed for cleaner console
       const { cellId, maintenanceData: updatedMaintenance } = event.detail;
       if (cellId && updatedMaintenance) {
-        console.log('🔧 Updating maintenance data for cell:', cellId, updatedMaintenance);
+        // Debug logs removed for cleaner console
         setMaintenanceData(prev => ({
           ...prev,
           [cellId]: updatedMaintenance

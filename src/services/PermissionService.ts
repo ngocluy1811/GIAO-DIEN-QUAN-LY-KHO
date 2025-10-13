@@ -109,7 +109,8 @@ class PermissionService {
     }
     
     // For TeamLeader role, give team leader permissions
-    if (this.userRole === 'TeamLeader' || this.userRole === 'team_leader') {
+    if (this.userRole === 'TeamLeader' || this.userRole === 'team_leader' || this.userRole === 'Team_Leader') {
+      console.log(`🔍 TeamLeader role detected for permission "${permission}"`);
       const teamLeaderPermissions = [
         // Chấm công (có thể quản lý)
         'view_attendance', 'create_attendance', 'edit_attendance', 
@@ -217,6 +218,9 @@ class PermissionService {
 
   // Check if user can access specific route
   canAccessRoute(route: string): boolean {
+    // Debug logging for route access
+    console.log(`🔍 Checking route access for "${route}" with role "${this.userRole}"`);
+    
     const routePermissions: { [key: string]: string[] } = {
       // Form lớn - Routes
       '/dashboard': ['view_dashboard'],

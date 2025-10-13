@@ -222,7 +222,6 @@ const WarehouseManagement: React.FC = () => {
           const currentAmount = position.currentAmount || 0;
           const maxCapacity = position.maxCapacity || 1000;
           const capacity = maxCapacity > 0 ? Math.round((currentAmount / maxCapacity) * 100) : 0;
-          const hasProduct = !!(position.productName && position.productName.trim());
           const code = `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`;
           
           
@@ -240,11 +239,11 @@ const WarehouseManagement: React.FC = () => {
                     capacity >= 70 && capacity <= 80 ? 'high' : 
                     capacity > 80 && capacity < 100 ? 'full' : 
                     capacity === 100 ? 'warning' : 'empty',
-            dimensions: position.dimensions || '2.5m x 3m',
+            dimensions: (position as any).dimensions || '2.5m x 3m',
             currentAmount: currentAmount,
             maxCapacity: maxCapacity,
-            temperature: position.temperature ? parseFloat(position.temperature) : null,
-            humidity: position.humidity ? parseFloat(position.humidity) : null,
+            temperature: (position as any).temperature ? parseFloat((position as any).temperature) : undefined,
+            humidity: (position as any).humidity ? parseFloat((position as any).humidity) : undefined,
             lotNumber: position.batchNumber || null,
             batchNumber: position.batchNumber || null,
             productionDate: position.productionDate || null,
@@ -629,7 +628,6 @@ const WarehouseManagement: React.FC = () => {
       // Apply status filter based on capacity only
       if (filters.status !== 'all') {
         const capacity = cell.capacity || 0;
-        const hasProduct = !!(cell.product || cell.productName);
         let matchesStatus = false;
         
         
@@ -715,13 +713,13 @@ const WarehouseManagement: React.FC = () => {
       if (dragModeType === 'transfer') {
         // Transfer mode - select source and target cells for transferring goods
         if (!sourceCell) {
-        // First click selects the source cell
-        if (cell.type === 'cell' && (cell.currentAmount || 0) > 0) {
-          setSourceCell(cell);
-          showNotification(`Đã chọn ô nguồn: ${cell.code}`, 'info');
-        } else {
-          showNotification('Vui lòng chọn ô có hàng làm ô nguồn', 'warning');
-        }
+          // First click selects the source cell
+          if (cell.type === 'cell' && (cell.currentAmount || 0) > 0) {
+            setSourceCell(cell);
+            showNotification(`Đã chọn ô nguồn: ${cell.code}`, 'info');
+          } else {
+            showNotification('Vui lòng chọn ô có hàng làm ô nguồn', 'warning');
+          }
         } else {
           // Second click selects the target cell
           if (cell.id !== sourceCell.id && cell.type === 'cell') {
@@ -1700,7 +1698,8 @@ const WarehouseManagement: React.FC = () => {
                       <p>
                         <span className="font-medium">Số lượng:</span>{' '}
                         {targetCell.currentAmount || 0}{' '}
-                        {targetCell.unit || 'đơn vị'}                       </p>
+                        {targetCell.unit || 'đơn vị'}
+                      </p>
                     </div>
                   </div>
                 </div>

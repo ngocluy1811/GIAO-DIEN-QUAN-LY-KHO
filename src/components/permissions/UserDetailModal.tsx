@@ -20,7 +20,6 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordCopied, setPasswordCopied] = useState(false);
-  const [defaultPassword] = useState('defaultPassword123'); // Default password for new users
   const [actualPassword, setActualPassword] = useState('defaultPassword123'); // Will be set based on user data
 
   // Load user data
@@ -39,7 +38,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
       } else {
         // Check if user has been updated recently (within last 5 minutes)
         const now = new Date();
-        const userUpdatedAt = userData.updatedAt ? new Date(userData.updatedAt) : null;
+        const userUpdatedAt = (userData as any).updatedAt ? new Date((userData as any).updatedAt) : null;
         const isRecentlyUpdated = userUpdatedAt && (now.getTime() - userUpdatedAt.getTime()) < 5 * 60 * 1000; // 5 minutes
         
         if (isRecentlyUpdated) {
@@ -361,8 +360,8 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
                   {actualPassword.includes('***') 
                     ? 'Mật khẩu đã được cập nhật gần đây. Để xem mật khẩu mới, vui lòng liên hệ quản trị viên.'
                     : actualPassword !== 'defaultPassword123'
-                    ? 'Mật khẩu đăng nhập hiện tại (đã được cập nhật).'
-                    : 'Mật khẩu đăng nhập hiện tại. Click "Đặt lại" để đặt lại mật khẩu mặc định.'
+                      ? 'Mật khẩu đăng nhập hiện tại (đã được cập nhật).'
+                      : 'Mật khẩu đăng nhập hiện tại. Click "Đặt lại" để đặt lại mật khẩu mặc định.'
                   }
                 </p>
               </div>

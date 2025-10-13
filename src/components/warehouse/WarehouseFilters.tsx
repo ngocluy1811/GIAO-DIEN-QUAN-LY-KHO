@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { XIcon } from 'lucide-react';
-import { warehouseService, FilterOptions } from '../../services/WarehouseService';
+import { warehouseService, FilterOptions, StatusOption } from '../../services/WarehouseService';
 
 type WarehouseFiltersProps = {
   warehouseId: number;
@@ -87,6 +87,23 @@ const WarehouseFilters: React.FC<WarehouseFiltersProps> = ({
               </option>
             ))}
           </select>
+          {/* Status legend */}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {filterOptions?.statuses.map(status => (
+              <div key={status.value} className="flex items-center text-xs">
+                <div 
+                  className={`w-3 h-3 rounded-full mr-1 ${
+                    status.color === 'gray' ? 'bg-gray-400' :
+                    status.color === 'green' ? 'bg-green-400' :
+                    status.color === 'blue' ? 'bg-blue-400' :
+                    status.color === 'yellow' ? 'bg-yellow-400' :
+                    status.color === 'red' ? 'bg-red-400' : 'bg-gray-400'
+                  }`}
+                ></div>
+                <span className="text-gray-600">{status.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">

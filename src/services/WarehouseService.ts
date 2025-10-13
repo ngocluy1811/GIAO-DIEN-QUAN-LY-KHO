@@ -36,9 +36,15 @@ export interface FilterOption {
   label: string;
 }
 
+export interface StatusOption extends FilterOption {
+  color: string;
+  minCapacity?: number;
+  maxCapacity?: number;
+}
+
 export interface FilterOptions {
   products: FilterOption[];
-  statuses: FilterOption[];
+  statuses: StatusOption[];
   capacityRanges: Array<{
     value: string;
     label: string;

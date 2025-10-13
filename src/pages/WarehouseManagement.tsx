@@ -585,9 +585,37 @@ const WarehouseManagement: React.FC = () => {
       if (cell.type !== 'cell') {
         return false;
       }
-      // Apply status filter
-      if (filters.status !== 'all' && cell.status !== filters.status) {
-        return false;
+      // Apply status filter based on capacity
+      if (filters.status !== 'all') {
+        const capacity = cell.capacity || 0;
+        let matchesStatus = false;
+        
+        switch (filters.status) {
+          case 'empty':
+            matchesStatus = capacity === 0;
+            break;
+          case 'low':
+            matchesStatus = capacity >= 10 && capacity <= 39;
+            break;
+          case 'medium':
+            matchesStatus = capacity >= 40 && capacity <= 69;
+            break;
+          case 'high':
+            matchesStatus = capacity >= 70 && capacity <= 89;
+            break;
+          case 'full':
+            matchesStatus = capacity >= 90 && capacity <= 100;
+            break;
+          case 'warning':
+            matchesStatus = capacity >= 95;
+            break;
+          default:
+            matchesStatus = true;
+        }
+        
+        if (!matchesStatus) {
+          return false;
+        }
       }
       // Apply product filter
       if (filters.product !== 'all' && cell.product !== filters.product) {

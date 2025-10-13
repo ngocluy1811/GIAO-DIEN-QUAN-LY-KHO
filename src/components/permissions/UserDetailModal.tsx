@@ -45,19 +45,12 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
           // If user was recently updated, show a message that password might have been changed
           setActualPassword('*** Mật khẩu đã được cập nhật gần đây ***');
         } else {
-          // Set the actual login password based on username
-          // This is a mapping of known usernames to their actual passwords
-          const passwordMap: { [key: string]: string } = {
-            'admin': 'admin123',
-            'admin123': 'admin12345',
-            'test': 'test123',
-            'warehouse': 'warehouse123',
-            'sales': 'sales123',
-            'teamleader': 'teamleader123'
-          };
-          
-          const actualPassword = passwordMap[userData.username] || 'defaultPassword123';
-          setActualPassword(actualPassword);
+          // For new users, use a default password or show a message
+          if (userData.username === 'admin123') {
+            setActualPassword('admin12345');
+          } else {
+            setActualPassword('defaultPassword123');
+          }
         }
       }
       setShowPassword(false); // Hide password by default

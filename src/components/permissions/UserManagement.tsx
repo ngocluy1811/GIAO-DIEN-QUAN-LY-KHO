@@ -270,7 +270,9 @@ const UserManagement: React.FC = () => {
           passwordExpiresAt: (userData as any).passwordExpiresAt,
           lastLoginAt: (userData as any).lastLoginAt,
           // Include password if provided (use lowercase p to match JSON)
-          ...(userData.password && { password: userData.password }),
+          ...(userData.password && userData.password.trim() !== '' && { password: userData.password }),
+          // Also try actualPassword if password is not available
+          ...(!userData.password && userData.actualPassword && userData.actualPassword.trim() !== '' && { password: userData.actualPassword }),
           // Store actual password for display
           ...(userData.actualPassword && { actualPassword: userData.actualPassword })
         };
@@ -281,6 +283,8 @@ const UserManagement: React.FC = () => {
         console.log('🔍 Password in updateData:', updateData.password);
         console.log('🔍 userData.password exists:', !!userData.password);
         console.log('🔍 userData.password is not empty:', !!(userData.password && userData.password.trim() !== ''));
+        console.log('🔍 userData.password value:', JSON.stringify(userData.password));
+        console.log('🔍 userData.password type:', typeof userData.password);
         // console.log('twoFactorEnabled in updateData:', updateData.twoFactorEnabled);
         // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
         

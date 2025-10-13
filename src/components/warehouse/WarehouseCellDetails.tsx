@@ -824,9 +824,9 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   const handleMaintenance = async () => {
     try {
       // Validate form data
-      if (!maintenanceData.title || !maintenanceData.description || !maintenanceData.assignedTo) {
+      if (!maintenanceData.title || !maintenanceData.assignedTo) {
         toast.error('❌ Vui lòng nhập đầy đủ thông tin bảo trì!', {
-          description: 'Tiêu đề, mô tả và nhân viên phụ trách là bắt buộc',
+          description: 'Tiêu đề và nhân viên phụ trách là bắt buộc',
           duration: 4000,
         });
         return;
@@ -846,6 +846,10 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         warehouseCellId: cell.id,
         createdBy: currentUser?.username || 'System'
       };
+
+      console.log('🔧 Creating maintenance request with data:', requestData);
+      console.log('🔧 Maintenance form data:', maintenanceData);
+      console.log('🔧 Cell info:', { warehouseId: cell.warehouseId, cellId: cell.id });
 
       const response = await apiService.post('/maintenance', requestData) as any;
       
@@ -1480,26 +1484,29 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       }
 
       // Get activities directly from API
+      console.log(`🔄 Loading activities for cell ${cell.id} in warehouse ${cell.warehouseId}`);
       const activities = await apiService.get(`/warehouses/${cell.warehouseId}/cells/${cell.id}/activities`) as any[];
+      
+      console.log('📋 Raw activities response:', activities);
       
       if (Array.isArray(activities)) {
         if (activities.length > 0) {
           const mappedActivities = activities.map((activity: any) => ({
             activity: activity.Description || activity.description || activity.activity || 'Không có mô tả',
-            user: activity.User || activity.user || activity.userName || 'Hệ thống',
+            user: activity.User || activity.UserName || activity.user || activity.userName || 'Hệ thống',
             time: activity.Timestamp || activity.timestamp || activity.time,
             completed: activity.Status === 'Completed' || activity.status === 'Completed' || activity.completed !== false,
-            type: activity.Type || activity.type || activity.ActivityType || 'Unknown',
+            type: activity.Type || activity.ActivityType || activity.type || activity.ActivityType || 'Unknown',
             productName: activity.ProductName || activity.productName,
             quantity: activity.Quantity || activity.quantity,
             unit: activity.Unit || activity.unit
           }));
           
-          // console.log('🔄 Loading activities:', {
-          //   cellId: cell.id,
-          //   activitiesCount: mappedActivities.length,
-          //   activities: mappedActivities
-          // });
+          console.log('🔄 Mapped activities:', {
+            cellId: cell.id,
+            activitiesCount: mappedActivities.length,
+            activities: mappedActivities
+          });
           
           // Update activities directly in state
           setCellData((prevData: any) => ({

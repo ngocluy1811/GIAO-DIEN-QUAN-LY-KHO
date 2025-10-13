@@ -443,9 +443,13 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     const loadEmployees = async () => {
       try {
         setLoadingEmployees(true);
-        const response = await apiService.get('/maintenance/employees') as any;
-        if (response.success) {
+        const response = await apiService.get('/employees') as any;
+        if (Array.isArray(response)) {
+          setEmployees(response);
+        } else if (response.success && Array.isArray(response.data)) {
           setEmployees(response.data);
+        } else {
+          setEmployees([]);
         }
       } catch (error) {
         console.error('Error loading employees:', error);
@@ -850,9 +854,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         createdBy: currentUser?.username || 'System'
       };
 
-      console.log('🔧 Creating maintenance request with data:', requestData);
-      console.log('🔧 Maintenance form data:', maintenanceData);
-      console.log('🔧 Cell info:', { warehouseId: cell.warehouseId, cellId: cell.id });
+      // Debug logs removed for cleaner console
 
       const response = await apiService.post('/maintenance', requestData) as any;
       
@@ -1487,10 +1489,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       }
 
       // Get activities directly from API
-      console.log(`🔄 Loading activities for cell ${cell.id} in warehouse ${cell.warehouseId}`);
       const activities = await apiService.get(`/warehouses/${cell.warehouseId}/cells/${cell.id}/activities`) as any[];
-      
-      console.log('📋 Raw activities response:', activities);
       
       if (Array.isArray(activities)) {
         if (activities.length > 0) {
@@ -1505,11 +1504,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
             unit: activity.Unit || activity.unit
           }));
           
-          console.log('🔄 Mapped activities:', {
-            cellId: cell.id,
-            activitiesCount: mappedActivities.length,
-            activities: mappedActivities
-          });
+          // Debug logs removed for cleaner console
           
           // Update activities directly in state
           setCellData((prevData: any) => ({
@@ -1677,18 +1672,14 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   const loadAvailableStaff = useCallback(async () => {
     try {
       setIsLoadingStaff(true);
-      const response = await fetch('http://localhost:5187/api/employees', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await apiService.get('/employees') as any;
       
-      if (response.ok) {
-        const staff = await response.json();
-        setAvailableStaff(staff);
+      if (Array.isArray(response)) {
+        setAvailableStaff(response);
+      } else if (response.success && Array.isArray(response.data)) {
+        setAvailableStaff(response.data);
       } else {
-        console.error('Failed to load staff:', response.statusText);
+        console.error('Failed to load staff:', response);
         setAvailableStaff([]);
       }
     } catch (error) {

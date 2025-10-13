@@ -128,7 +128,9 @@ class PermissionService {
         // Dashboard (chỉ xem)
         'view_dashboard'
       ];
-      return teamLeaderPermissions.includes(permission);
+      const hasPermission = teamLeaderPermissions.includes(permission);
+      console.log(`🔍 TeamLeader permission "${permission}": ${hasPermission}`);
+      return hasPermission;
     }
     
     // For warehouse role, give warehouse permissions
@@ -247,7 +249,9 @@ class PermissionService {
     const requiredPermissions = routePermissions[route] || [];
     if (requiredPermissions.length === 0) return true;
 
-    return requiredPermissions.some(permission => this.hasPermission(permission));
+    const hasAccess = requiredPermissions.some(permission => this.hasPermission(permission));
+    console.log(`🔍 Route "${route}" access result: ${hasAccess} (required: ${requiredPermissions.join(', ')})`);
+    return hasAccess;
   }
 
   // Check if button should be visible

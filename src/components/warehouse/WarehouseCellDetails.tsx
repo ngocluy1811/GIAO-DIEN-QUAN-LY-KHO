@@ -2248,49 +2248,63 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           )}
             {/* Maintenance Warning */}
             {activeMaintenance && (
-              <div className="col-span-2 bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                <div className="flex items-center space-x-2">
-                  <div className="animate-pulse bg-amber-500 w-3 h-3 rounded-full"></div>
-                  <span className="text-amber-800 font-medium">⚠️ Đang bảo trì</span>
+              <div className="col-span-2 bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-lg p-6 mb-4 shadow-lg animate-pulse">
+                <div className="flex items-center space-x-3 mb-3">
+                  <div className="animate-bounce bg-amber-500 w-4 h-4 rounded-full shadow-md"></div>
+                  <span className="text-amber-800 font-bold text-lg">⚠️ ĐANG BẢO TRÌ</span>
                 </div>
-                <p className="text-amber-700 text-sm mt-1">
-                  {activeMaintenance.title} - Tiến độ: {activeMaintenance.progress}%
+                <p className="text-amber-700 text-base font-medium mb-3">
+                  {activeMaintenance.title}
+                </p>
+                <p className="text-amber-600 text-sm mb-4">
+                  Tiến độ: {activeMaintenance.progress}% | Người phụ trách: {activeMaintenance.assignedTo}
                 </p>
                 
-                {/* Progress Bar */}
-                <div className="mt-2">
-                  <div className="w-full bg-amber-200 rounded-full h-2">
+                {/* Enhanced Progress Bar */}
+                <div className="mb-4">
+                  <div className="w-full bg-amber-200 rounded-full h-3 shadow-inner">
                     <div 
-                      className="bg-amber-500 h-2 rounded-full transition-all duration-300 ease-in-out"
+                      className="bg-gradient-to-r from-amber-500 to-orange-500 h-3 rounded-full transition-all duration-500 ease-out shadow-sm"
                       style={{ width: `${activeMaintenance.progress}%` }}
                     ></div>
                   </div>
-                  <div className="flex justify-between text-xs text-amber-600 mt-1">
+                  <div className="flex justify-between text-sm text-amber-600 mt-2 font-medium">
                     <span>0%</span>
-                    <span className="font-medium">{activeMaintenance.progress}%</span>
+                    <span className="text-amber-800 font-bold">{activeMaintenance.progress}%</span>
                     <span>100%</span>
                   </div>
                 </div>
                 
-                <div className="mt-3 flex space-x-2">
+                {/* Maintenance Action Buttons */}
+                <div className="flex flex-wrap gap-3">
                   <button 
-                    className="px-3 py-1 bg-amber-500 text-white text-sm rounded hover:bg-amber-600"
+                    className="px-4 py-2 bg-amber-500 text-white text-sm rounded-lg hover:bg-amber-600 transition-colors shadow-md flex items-center space-x-2"
                     onClick={() => setShowProgressModal(true)}
                   >
-                    Cập nhật tiến độ
+                    <WrenchIcon className="h-4 w-4" />
+                    <span>Cập nhật tiến độ</span>
                   </button>
                   <button 
-                    className="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600"
+                    className="px-4 py-2 bg-green-500 text-white text-sm rounded-lg hover:bg-green-600 transition-colors shadow-md flex items-center space-x-2"
                     onClick={handleCompleteMaintenance}
                   >
-                    Hoàn thành
+                    <CheckIcon className="h-4 w-4" />
+                    <span>Hoàn thành</span>
                   </button>
                   <button 
-                    className="px-3 py-1 bg-blue-500 text-white text-sm rounded hover:bg-blue-600"
+                    className="px-4 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 transition-colors shadow-md flex items-center space-x-2"
                     onClick={() => setShowMaintenanceHistory(true)}
                   >
-                    Lịch sử
+                    <ClipboardListIcon className="h-4 w-4" />
+                    <span>Lịch sử bảo trì</span>
                   </button>
+                </div>
+                
+                {/* Blinking status indicator */}
+                <div className="mt-4 flex items-center justify-center space-x-2">
+                  <div className="w-2 h-2 bg-amber-500 rounded-full animate-ping"></div>
+                  <span className="text-amber-600 text-sm font-medium">Đang thực hiện bảo trì...</span>
+                  <div className="w-2 h-2 bg-amber-500 rounded-full animate-ping" style={{ animationDelay: '0.5s' }}></div>
                 </div>
               </div>
             )}

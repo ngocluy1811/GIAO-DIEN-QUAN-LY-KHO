@@ -388,6 +388,14 @@ class PermissionService {
       'btn_inventory_check_cell': ['inventory_check'],
       'btn_manage_inventory_check': ['initiate_inventory_check'],
       
+      // Warehouse management buttons (trong trang quản lý kho)
+      'btn_warehouse_inventory_check': ['inventory_check'],
+      'btn_warehouse_manage_inventory_check': ['initiate_inventory_check'],
+      
+      // Cell detail import/export buttons (trong chi tiết ô kho)
+      'btn_cell_import': ['create_import_orders'],
+      'btn_cell_export': ['create_export_orders'],
+      
       // Inventory Check buttons
       'btn_start_inventory_check': ['initiate_inventory_check'],
       'btn_save_inventory_check': ['perform_inventory_check'],

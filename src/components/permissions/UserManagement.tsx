@@ -269,10 +269,10 @@ const UserManagement: React.FC = () => {
           lockedUntil: (userData as any).lockedUntil,
           passwordExpiresAt: (userData as any).passwordExpiresAt,
           lastLoginAt: (userData as any).lastLoginAt,
-          // Include password if provided (use lowercase p to match JSON)
-          ...(userData.password && userData.password.trim() !== '' && { password: userData.password }),
-          // Also try actualPassword if password is not available
-          ...(!userData.password && userData.actualPassword && userData.actualPassword.trim() !== '' && { password: userData.actualPassword }),
+        // Include password if provided (use uppercase P to match DTO property)
+        ...(userData.password && userData.password.trim() !== '' && { Password: userData.password }),
+        // Also try actualPassword if password is not available
+        ...(!userData.password && userData.actualPassword && userData.actualPassword.trim() !== '' && { Password: userData.actualPassword }),
           // Store actual password for display
           ...(userData.actualPassword && { actualPassword: userData.actualPassword })
         };

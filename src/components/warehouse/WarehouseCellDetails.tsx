@@ -136,6 +136,16 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}`) as any;
       const updatedCell = cellResponse;
       
+      // Debug: Log environment data from API
+      console.log('🔍 Environment data from API:', {
+        temperature: updatedCell.temperature,
+        humidity: updatedCell.humidity,
+        ventilation: updatedCell.ventilation,
+        sensorStatus: updatedCell.sensorStatus,
+        electronicScale: updatedCell.electronicScale,
+        dimensions: updatedCell.dimensions
+      });
+      
       // Get all products in this cell from WarehouseCellProducts
       // console.log('🔍 Loading products for cell:', cell.id);
       let loadedCellProducts: any[] = [];
@@ -546,7 +556,6 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     try {
       const updateData: UpdateCellRequest = {
         maxCapacity: parseInt(formData.maxCapacity.toString()),
-        zone: formData.dimensions, // Store dimensions in zone field
         temperature: formData.temperature,
         humidity: formData.humidity,
         ventilation: formData.ventilation,
@@ -555,6 +564,13 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         dimensions: formData.dimensions,
         notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
+
+      // Debug: Log request data
+      console.log('🔍 Sending update request:', {
+        warehouseId: cell.warehouseId,
+        cellId: cell.id,
+        updateData
+      });
 
       await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       

@@ -26,10 +26,12 @@ const WarehouseFilters: React.FC<WarehouseFiltersProps> = ({
     const loadFilterOptions = async () => {
       try {
         setLoading(true);
+        console.log('🔍 Loading filter options for warehouse:', warehouseId);
         const options = await warehouseService.getFilterOptions(warehouseId);
+        console.log('📊 Filter options loaded:', options);
         setFilterOptions(options);
       } catch (error) {
-        console.error('Error loading filter options:', error);
+        console.error('❌ Error loading filter options:', error);
         // Fallback to empty options
         setFilterOptions({
           products: [],
@@ -97,6 +99,7 @@ const WarehouseFilters: React.FC<WarehouseFiltersProps> = ({
                     status.color === 'green' ? 'bg-green-400' :
                     status.color === 'blue' ? 'bg-blue-400' :
                     status.color === 'yellow' ? 'bg-yellow-400' :
+                    status.color === 'orange' ? 'bg-orange-400' :
                     status.color === 'red' ? 'bg-red-400' : 'bg-gray-400'
                   }`}
                 ></div>

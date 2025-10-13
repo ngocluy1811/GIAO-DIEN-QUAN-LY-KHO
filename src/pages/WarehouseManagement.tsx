@@ -218,31 +218,45 @@ const WarehouseManagement: React.FC = () => {
       
       // Use ONLY real data from database - no mock data
       if (Array.isArray(positionsData) && positionsData.length > 0) {
-        cells = positionsData.map((position) => ({
-          id: position.id,
-          code: `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`,
-          type: 'cell' as const,
-          position: { x: position.column - 1, y: position.row - 1 },
-          product: position.productName || null,
-          capacity: position.currentAmount ? Math.round((position.currentAmount / position.maxCapacity) * 100) : 0,
-          status: position.status?.toLowerCase() || 'empty',
-          dimensions: '2.5m x 3m',
-          currentAmount: position.currentAmount || 0,
-          maxCapacity: position.maxCapacity || 1000,
-          temperature: 25 + Math.floor(Math.random() * 5),
-          humidity: 45 + Math.floor(Math.random() * 20),
-          lotNumber: position.batchNumber || null,
-          productionDate: position.productionDate || null,
-          expiryDate: position.expiryDate || null,
-          supplier: position.supplier || null,
-          lastUpdated: position.lastMoved ? new Date(position.lastMoved).toLocaleDateString('vi-VN') : null,
-          staffResponsible: (position as any).assignedStaff ? [{
-            id: '1',
-            name: (position as any).assignedStaff,
-            present: true
-          }] : [],
-          recentActivities: []
-        }));
+        cells = positionsData.map((position) => {
+          const currentAmount = position.currentAmount || 0;
+          const maxCapacity = position.maxCapacity || 1000;
+          const capacity = maxCapacity > 0 ? Math.round((currentAmount / maxCapacity) * 100) : 0;
+          const hasProduct = !!(position.productName && position.productName.trim());
+          
+          return {
+            id: position.id,
+            code: `${String.fromCharCode(65 + position.row - 1)}${position.column.toString().padStart(2, '0')}`,
+            type: 'cell' as const,
+            position: { x: position.column - 1, y: position.row - 1 },
+            product: position.productName || null,
+            productName: position.productName || null,
+            capacity: capacity,
+            status: capacity === 0 ? 'empty' : 
+                    capacity < 40 ? 'low' : 
+                    capacity >= 40 && capacity <= 69 ? 'medium' : 
+                    capacity >= 70 && capacity <= 80 ? 'high' : 
+                    capacity > 80 && capacity < 100 ? 'full' : 
+                    capacity === 100 ? 'warning' : 'empty',
+            dimensions: position.dimensions || '2.5m x 3m',
+            currentAmount: currentAmount,
+            maxCapacity: maxCapacity,
+            temperature: position.temperature ? parseFloat(position.temperature) : null,
+            humidity: position.humidity ? parseFloat(position.humidity) : null,
+            lotNumber: position.batchNumber || null,
+            batchNumber: position.batchNumber || null,
+            productionDate: position.productionDate || null,
+            expiryDate: position.expiryDate || null,
+            supplier: position.supplier || null,
+            lastUpdated: position.lastMoved ? new Date(position.lastMoved).toLocaleDateString('vi-VN') : null,
+            staffResponsible: (position as any).assignedStaff ? [{
+              id: '1',
+              name: (position as any).assignedStaff,
+              present: true
+            }] : [],
+            recentActivities: []
+          };
+        });
       } else if (warehouseData && warehouseData.width && warehouseData.height) {
         // Generate empty cells based on warehouse dimensions if no position data
         console.log(`No position data, generating empty cells for ${warehouseData.width}x${warehouseData.height}`);
@@ -580,47 +594,69 @@ const WarehouseManagement: React.FC = () => {
   };
   // Filter cells based on filters and search query
   const filterCells = () => {
+    console.log('🔍 Filtering cells with filters:', filters);
+    console.log('🔍 Total cells:', warehouseCells.length);
+    
     return warehouseCells.filter(cell => {
       // Only show cells of type 'cell' in the main view (not paths or empty)
       if (cell.type !== 'cell') {
         return false;
       }
-      // Apply status filter based on capacity
+      
+      // Apply status filter based on capacity and product presence
       if (filters.status !== 'all') {
         const capacity = cell.capacity || 0;
+        const hasProduct = !!(cell.product || cell.productName);
+        const currentAmount = cell.currentAmount || 0;
         let matchesStatus = false;
+        
+        console.log(`🔍 Cell ${cell.code}: capacity=${capacity}, hasProduct=${hasProduct}, currentAmount=${currentAmount}`);
         
         switch (filters.status) {
           case 'empty':
+            // 0% là trống
             matchesStatus = capacity === 0;
             break;
           case 'low':
-            matchesStatus = capacity >= 10 && capacity <= 39;
+            // Dưới 40% là còn trống nhiều
+            matchesStatus = capacity > 0 && capacity < 40;
             break;
           case 'medium':
+            // 40-69% là trung bình
             matchesStatus = capacity >= 40 && capacity <= 69;
             break;
           case 'high':
-            matchesStatus = capacity >= 70 && capacity <= 89;
+            // 70-80% là gần đầy
+            matchesStatus = capacity >= 70 && capacity <= 80;
             break;
           case 'full':
-            matchesStatus = capacity >= 90 && capacity <= 100;
+            // Trên 80% là đầy
+            matchesStatus = capacity > 80 && capacity < 100;
             break;
           case 'warning':
-            matchesStatus = capacity >= 95;
+            // 100% là cảnh báo
+            matchesStatus = capacity === 100;
             break;
           default:
             matchesStatus = true;
         }
         
+        console.log(`🔍 Cell ${cell.code} matches status ${filters.status}: ${matchesStatus}`);
+        
         if (!matchesStatus) {
           return false;
         }
       }
-      // Apply product filter
-      if (filters.product !== 'all' && cell.product !== filters.product) {
-        return false;
+      
+      // Apply product filter - check both product and productName
+      if (filters.product !== 'all') {
+        const cellProduct = cell.product || cell.productName;
+        console.log(`🔍 Cell ${cell.code} product filter: cellProduct="${cellProduct}", filter="${filters.product}"`);
+        if (cellProduct !== filters.product) {
+          return false;
+        }
       }
+      
       // Apply capacity filter
       const capacity = cell.capacity || 0;
       if (filters.capacity === 'under50' && capacity >= 50) {
@@ -630,10 +666,17 @@ const WarehouseManagement: React.FC = () => {
       } else if (filters.capacity === 'over80' && capacity <= 80) {
         return false;
       }
-      // Apply search filter
-      if (searchQuery && !(cell.code.toLowerCase().includes(searchQuery.toLowerCase()) || cell.product && cell.product.toLowerCase().includes(searchQuery.toLowerCase()))) {
-        return false;
+      
+      // Apply search filter - check both product and productName
+      if (searchQuery) {
+        const cellProduct = cell.product || cell.productName;
+        const matchesCode = cell.code.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesProduct = cellProduct && cellProduct.toLowerCase().includes(searchQuery.toLowerCase());
+        if (!matchesCode && !matchesProduct) {
+          return false;
+        }
       }
+      
       return true;
     });
   };

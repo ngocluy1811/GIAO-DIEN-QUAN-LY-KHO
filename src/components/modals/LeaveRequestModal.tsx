@@ -89,8 +89,8 @@ const LeaveRequestModal: React.FC<LeaveRequestModalProps> = ({
       const totalDays = calculateTotalDays(newRequest.startDate, newRequest.endDate);
       const requestData = {
         type: newRequest.type,
-        startDate: newRequest.startDate,
-        endDate: newRequest.endDate,
+        startDate: new Date(newRequest.startDate + 'T00:00:00.000Z'),
+        endDate: new Date(newRequest.endDate + 'T00:00:00.000Z'),
         totalDays,
         reason: newRequest.reason
       };

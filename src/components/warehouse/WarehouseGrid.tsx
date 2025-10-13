@@ -116,27 +116,33 @@ const WarehouseGrid: React.FC<WarehouseGridProps> = ({
     };
   }, []);
 
-  // Get color based on capacity
+  // Get color based on capacity - Updated logic
   const getCellColor = (capacity: number) => {
-    if (capacity === 0) return 'bg-gray-100';
-    if (capacity < 40) return 'bg-green-100';
-    if (capacity < 70) return 'bg-yellow-100';
-    if (capacity < 90) return 'bg-orange-100';
-    return 'bg-red-100';
+    if (capacity === 0) return 'bg-gray-100';           // Trống (0%)
+    if (capacity < 40) return 'bg-green-100';          // Còn trống nhiều (<40%)
+    if (capacity >= 40 && capacity <= 69) return 'bg-blue-100';    // Trung bình (40-69%)
+    if (capacity >= 70 && capacity <= 80) return 'bg-yellow-100';   // Gần đầy (70-80%)
+    if (capacity > 80 && capacity < 100) return 'bg-orange-100';   // Đầy (>80%)
+    if (capacity === 100) return 'bg-red-100';         // Cảnh báo (100%)
+    return 'bg-gray-100';
   };
   const getCellBorderColor = (capacity: number) => {
-    if (capacity === 0) return 'border-gray-200';
-    if (capacity < 40) return 'border-green-300';
-    if (capacity < 70) return 'border-yellow-300';
-    if (capacity < 90) return 'border-orange-300';
-    return 'border-red-300';
+    if (capacity === 0) return 'border-gray-200';      // Trống
+    if (capacity < 40) return 'border-green-300';       // Còn trống nhiều
+    if (capacity >= 40 && capacity <= 69) return 'border-blue-300';    // Trung bình
+    if (capacity >= 70 && capacity <= 80) return 'border-yellow-300';   // Gần đầy
+    if (capacity > 80 && capacity < 100) return 'border-orange-300';   // Đầy
+    if (capacity === 100) return 'border-red-300';     // Cảnh báo
+    return 'border-gray-200';
   };
   const getCellTextColor = (capacity: number) => {
-    if (capacity === 0) return 'text-gray-500';
-    if (capacity < 40) return 'text-green-800';
-    if (capacity < 70) return 'text-yellow-800';
-    if (capacity < 90) return 'text-orange-800';
-    return 'text-red-800';
+    if (capacity === 0) return 'text-gray-500';         // Trống
+    if (capacity < 40) return 'text-green-800';          // Còn trống nhiều
+    if (capacity >= 40 && capacity <= 69) return 'text-blue-800';     // Trung bình
+    if (capacity >= 70 && capacity <= 80) return 'text-yellow-800';  // Gần đầy
+    if (capacity > 80 && capacity < 100) return 'text-orange-800';    // Đầy
+    if (capacity === 100) return 'text-red-800';        // Cảnh báo
+    return 'text-gray-500';
   };
   // Calculate grid dimensions
   const getGridDimensions = () => {

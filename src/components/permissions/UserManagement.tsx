@@ -269,14 +269,16 @@ const UserManagement: React.FC = () => {
           lockedUntil: (userData as any).lockedUntil,
           passwordExpiresAt: (userData as any).passwordExpiresAt,
           lastLoginAt: (userData as any).lastLoginAt,
-          // Include password if provided
-          ...(userData.password && { password: userData.password }),
+          // Include password if provided (use capital P to match backend DTO)
+          ...(userData.password && { Password: userData.password }),
           // Store actual password for display
           ...(userData.actualPassword && { actualPassword: userData.actualPassword })
         };
         
-        // console.log('Update data being sent:', updateData);
-        // console.log('Selected user ID:', selectedUserId);
+        console.log('🔍 Update data being sent:', updateData);
+        console.log('🔍 Selected user ID:', selectedUserId);
+        console.log('🔍 Password field:', userData.password);
+        console.log('🔍 Password in updateData:', updateData.Password);
         // console.log('twoFactorEnabled in updateData:', updateData.twoFactorEnabled);
         // console.log('mustChangePassword in updateData:', updateData.mustChangePassword);
         

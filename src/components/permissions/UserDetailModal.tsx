@@ -49,7 +49,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
           // This is a mapping of known usernames to their actual passwords
           const passwordMap: { [key: string]: string } = {
             'admin': 'admin123',
-            'admin123': 'admin123',
+            'admin123': 'admin12345',
             'test': 'test123',
             'warehouse': 'warehouse123',
             'sales': 'sales123',

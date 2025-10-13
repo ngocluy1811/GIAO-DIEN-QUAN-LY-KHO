@@ -132,9 +132,9 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         return;
       }
       
-      // Get cell basic info
-      const cellsResponse = await apiService.get(`/importorders/warehouse-cells/${warehouseId}`) as any[];
-      const updatedCell = cellsResponse.find((c: any) => c.id === cell.id);
+      // Get cell basic info from proper endpoint
+      const cellResponse = await apiService.get(`/warehouses/${warehouseId}/cells/${cell.id}`) as any;
+      const updatedCell = cellResponse;
       
       // Get all products in this cell from WarehouseCellProducts
       // console.log('🔍 Loading products for cell:', cell.id);
@@ -547,6 +547,12 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       const updateData: UpdateCellRequest = {
         maxCapacity: parseInt(formData.maxCapacity.toString()),
         zone: formData.dimensions, // Store dimensions in zone field
+        temperature: formData.temperature,
+        humidity: formData.humidity,
+        ventilation: formData.ventilation,
+        sensorStatus: formData.sensorStatus,
+        electronicScale: formData.electronicScale,
+        dimensions: formData.dimensions,
         notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 

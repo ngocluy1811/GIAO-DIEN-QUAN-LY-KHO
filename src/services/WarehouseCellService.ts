@@ -25,6 +25,14 @@ export interface UpdateCellRequest {
   status?: string;
   zone?: string;
   notes?: string;
+  
+  // Environment fields
+  temperature?: string;
+  humidity?: string;
+  ventilation?: string;
+  sensorStatus?: string;
+  electronicScale?: string;
+  dimensions?: string;
 }
 
 export interface ImportGoodsRequest {

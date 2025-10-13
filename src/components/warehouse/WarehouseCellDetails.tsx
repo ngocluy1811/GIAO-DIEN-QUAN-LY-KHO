@@ -569,15 +569,35 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   // Handle save form data - ONLY size, capacity and environment
   const handleSaveEdit = async () => {
     try {
+      // Validate environment data before sending
+      const environmentData = {
+        temperature: formData.temperature,
+        humidity: formData.humidity,
+        ventilation: formData.ventilation,
+        sensorStatus: formData.sensorStatus,
+        electronicScale: formData.electronicScale,
+        dimensions: formData.dimensions
+      };
+
+      const validation = warehouseCellService.validateEnvironmentData(environmentData);
+      if (!validation.isValid) {
+        showNotification({
+          message: `Lỗi validation: ${validation.errors.join(', ')}`,
+          type: 'error',
+          duration: 5000
+        });
+        return;
+      }
+
       const updateData: UpdateCellRequest = {
         MaxCapacity: parseInt(formData.maxCapacity.toString()),
-        Temperature: formData.temperature,
-        Humidity: formData.humidity,
-        Ventilation: formData.ventilation,
-        SensorStatus: formData.sensorStatus,
-        ElectronicScale: formData.electronicScale,
-        Dimensions: formData.dimensions,
-        Notes: `Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
+        Temperature: formData.temperature?.trim(),
+        Humidity: formData.humidity?.trim(),
+        Ventilation: formData.ventilation?.trim(),
+        SensorStatus: formData.sensorStatus?.trim(),
+        ElectronicScale: formData.electronicScale?.trim(),
+        Dimensions: formData.dimensions?.trim(),
+        Notes: `Cập nhật thông tin môi trường: Kích thước: ${formData.dimensions}, Nhiệt độ: ${formData.temperature}, Độ ẩm: ${formData.humidity}`
       };
 
       // Debug: Log request data
@@ -587,25 +607,29 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
         updateData
       });
 
-      await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
+      const response = await warehouseCellService.updateCell(cell.warehouseId, cell.id, updateData);
       
       // Reload data from API to get the latest data
       await refreshCellData();
       
       setIsEditing(false);
       
-      // Show success message
+      // Show success message with details
+      const environmentChanges = (response as any).environmentChanges || 0;
       showNotification({
-        message: 'Thông tin đã được cập nhật thành công!',
+        message: `Thông tin đã được cập nhật thành công! ${environmentChanges > 0 ? `(${environmentChanges} thay đổi môi trường)` : ''}`,
         type: 'success',
         duration: 3000
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating cell:', error);
+      
+      // Show specific error message
+      const errorMessage = error.response?.data?.message || error.message || 'Có lỗi xảy ra khi cập nhật thông tin!';
       showNotification({
-        message: 'Có lỗi xảy ra khi cập nhật thông tin!',
+        message: errorMessage,
         type: 'error',
-        duration: 3000
+        duration: 5000
       });
     }
   };

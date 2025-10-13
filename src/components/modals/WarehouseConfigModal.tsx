@@ -309,9 +309,38 @@ const WarehouseConfigModal: React.FC<WarehouseConfigModalProps> = ({
       // Reset error flag before attempting
       setHasError(false);
       
+      // Validate input
+      if (tempGridRows <= 0 || tempGridColumns <= 0) {
+        showNotification({
+          message: 'Kích thước kho phải lớn hơn 0',
+          type: 'error',
+          duration: 3000
+        });
+        return;
+      }
+
+      if (tempGridRows > 50 || tempGridColumns > 50) {
+        showNotification({
+          message: 'Kích thước kho không được vượt quá 50x50',
+          type: 'error',
+          duration: 3000
+        });
+        return;
+      }
+      
       if (warehouseId && onGridSizeChange) {
         // Call API to update warehouse size in database
-        await warehouseService.updateWarehouseSize(warehouseId, tempGridColumns, tempGridRows);
+        const response = await warehouseService.updateWarehouseSize(warehouseId, tempGridColumns, tempGridRows);
+        
+        // Check if the operation was successful
+        if (response.noChanges) {
+          showNotification({
+            message: 'Kích thước kho đã được thiết lập như yêu cầu',
+            type: 'info',
+            duration: 3000
+          });
+          return;
+        }
         
         // Reload warehouse data from API to get updated dimensions
         const updatedWarehouse = await warehouseService.getWarehouse(warehouseId);

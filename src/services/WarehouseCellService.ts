@@ -27,13 +27,27 @@ export interface UpdateCellRequest {
   AssignedStaff?: string;  // Match backend DTO
   Notes?: string;  // Match backend DTO
   
-  // Environment fields
-  Temperature?: string;  // Match backend DTO
-  Humidity?: string;  // Match backend DTO
-  Ventilation?: string;  // Match backend DTO
-  SensorStatus?: string;  // Match backend DTO
-  ElectronicScale?: string;  // Match backend DTO
-  Dimensions?: string;  // Match backend DTO
+  // Environment fields with validation
+  Temperature?: string;  // Max 50 characters
+  Humidity?: string;  // Max 50 characters
+  Ventilation?: string;  // Max 50 characters
+  SensorStatus?: string;  // Max 50 characters
+  ElectronicScale?: string;  // Max 50 characters
+  Dimensions?: string;  // Max 100 characters
+}
+
+export interface UpdateWarehouseSizeRequest {
+  Width: number;
+  Height: number;
+}
+
+export interface EnvironmentInfo {
+  temperature?: string;
+  humidity?: string;
+  ventilation?: string;
+  sensorStatus?: string;
+  electronicScale?: string;
+  dimensions?: string;
 }
 
 export interface ImportGoodsRequest {
@@ -180,6 +194,71 @@ class WarehouseCellService {
       console.error('Error refreshing cell:', error);
       throw error;
     }
+  }
+
+  // Update warehouse size
+  async updateWarehouseSize(warehouseId: number, width: number, height: number): Promise<any> {
+    try {
+      const response = await apiService.put(`/warehouses/${warehouseId}/size`, { Width: width, Height: height });
+      return response;
+    } catch (error) {
+      console.error('Error updating warehouse size:', error);
+      throw error;
+    }
+  }
+
+  // Update cell environment information only
+  async updateCellEnvironment(warehouseId: number, cellId: number, environmentData: EnvironmentInfo): Promise<CellDetails> {
+    try {
+      const updateData: UpdateCellRequest = {
+        Temperature: environmentData.temperature,
+        Humidity: environmentData.humidity,
+        Ventilation: environmentData.ventilation,
+        SensorStatus: environmentData.sensorStatus,
+        ElectronicScale: environmentData.electronicScale,
+        Dimensions: environmentData.dimensions
+      };
+      
+      const response = await apiService.put<CellDetails>(`/warehouses/${warehouseId}/cells/${cellId}`, updateData);
+      return response;
+    } catch (error) {
+      console.error('Error updating cell environment:', error);
+      throw error;
+    }
+  }
+
+  // Validate environment data
+  validateEnvironmentData(data: EnvironmentInfo): { isValid: boolean; errors: string[] } {
+    const errors: string[] = [];
+    
+    if (data.temperature && data.temperature.length > 50) {
+      errors.push('Nhiệt độ không được vượt quá 50 ký tự');
+    }
+    
+    if (data.humidity && data.humidity.length > 50) {
+      errors.push('Độ ẩm không được vượt quá 50 ký tự');
+    }
+    
+    if (data.ventilation && data.ventilation.length > 50) {
+      errors.push('Thông gió không được vượt quá 50 ký tự');
+    }
+    
+    if (data.sensorStatus && data.sensorStatus.length > 50) {
+      errors.push('Trạng thái cảm biến không được vượt quá 50 ký tự');
+    }
+    
+    if (data.electronicScale && data.electronicScale.length > 50) {
+      errors.push('Cân điện tử không được vượt quá 50 ký tự');
+    }
+    
+    if (data.dimensions && data.dimensions.length > 100) {
+      errors.push('Kích thước không được vượt quá 100 ký tự');
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
   }
 }
 

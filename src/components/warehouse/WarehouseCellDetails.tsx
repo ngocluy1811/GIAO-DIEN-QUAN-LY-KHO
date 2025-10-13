@@ -480,6 +480,33 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     loadMaintenanceRequests();
   }, [cell.id]);
 
+  // Listen for maintenance updates
+  useEffect(() => {
+    const handleMaintenanceUpdate = () => {
+      const loadMaintenanceRequests = async () => {
+        try {
+          const response = await apiService.get(`/maintenance/cell/${cell.id}`) as any;
+          if (response.success) {
+            setMaintenanceRequests(response.data);
+            // Find active maintenance (in_progress or pending)
+            const active = response.data.find((req: any) => 
+              req.status === 'in_progress' || req.status === 'pending'
+            );
+            setActiveMaintenance(active);
+          }
+        } catch (error) {
+          console.error('Error loading maintenance requests:', error);
+        }
+      };
+      loadMaintenanceRequests();
+    };
+
+    window.addEventListener('maintenanceUpdated', handleMaintenanceUpdate);
+    return () => {
+      window.removeEventListener('maintenanceUpdated', handleMaintenanceUpdate);
+    };
+  }, [cell.id]);
+
   // Helper function to update cell data and notify parent component
   const updateCellData = (updatedData: any) => {
     const newCellData = {

@@ -379,6 +379,62 @@ const WarehouseManagement: React.FC = () => {
       window.removeEventListener('warehouseDataUpdated', handleWarehouseDataUpdate);
     };
   }, [selectedWarehouseId]);
+
+  // Listen for maintenance updates
+  useEffect(() => {
+    const handleMaintenanceUpdate = () => {
+      // Refresh warehouse data when maintenance status changes
+      const refreshData = async () => {
+        try {
+          if (selectedWarehouseId) {
+            const cellsData = await apiService.get(`/importorders/warehouse-cells/${selectedWarehouseId}`);
+            if (Array.isArray(cellsData)) {
+              setWarehouseCells(prevCells => {
+                const updatedCells = prevCells.map(existingCell => {
+                  const updatedCell = cellsData.find((c: any) => c.id === existingCell.id);
+                  if (updatedCell) {
+                    return {
+                      ...existingCell,
+                      currentAmount: updatedCell.currentAmount || existingCell.currentAmount,
+                      capacity: updatedCell.capacity || existingCell.capacity,
+                      status: updatedCell.status || existingCell.status,
+                      productName: updatedCell.productName || existingCell.productName,
+                      batchNumber: updatedCell.batchNumber || existingCell.batchNumber,
+                      productionDate: updatedCell.productionDate || existingCell.productionDate,
+                      expiryDate: updatedCell.expiryDate || existingCell.expiryDate,
+                      supplier: updatedCell.supplier || existingCell.supplier,
+                      lastUpdated: updatedCell.lastUpdated || existingCell.lastUpdated,
+                      temperature: updatedCell.temperature || existingCell.temperature,
+                      humidity: updatedCell.humidity || existingCell.humidity,
+                      ventilation: updatedCell.ventilation || existingCell.ventilation,
+                      sensorStatus: updatedCell.sensorStatus || existingCell.sensorStatus,
+                      electronicScale: updatedCell.electronicScale || existingCell.electronicScale,
+                      staffResponsible: updatedCell.staffResponsible || existingCell.staffResponsible,
+                      activities: updatedCell.activities || existingCell.activities || []
+                    };
+                  }
+                  return existingCell;
+                });
+                return updatedCells;
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Error refreshing warehouse data after maintenance update:', error);
+        }
+      };
+      
+      refreshData();
+    };
+
+    // Add event listener
+    window.addEventListener('maintenanceUpdated', handleMaintenanceUpdate);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('maintenanceUpdated', handleMaintenanceUpdate);
+    };
+  }, [selectedWarehouseId]);
   // Show notification helper
   const showNotification = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'success', requiresConfirmation: boolean = false, onConfirm?: () => void) => {
     setNotification({

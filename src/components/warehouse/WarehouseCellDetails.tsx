@@ -274,6 +274,26 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           dimensions: newCellData.dimensions
         });
         
+        // Update formData with new values from API
+        setFormData({
+          dimensions: newCellData.dimensions || '',
+          maxCapacity: newCellData.maxCapacity || 1000,
+          temperature: newCellData.temperature || '',
+          humidity: newCellData.humidity || '',
+          ventilation: newCellData.ventilation || '',
+          sensorStatus: newCellData.sensorStatus || '',
+          electronicScale: newCellData.electronicScale || ''
+        });
+        
+        console.log('🔄 FormData updated with new values:', {
+          temperature: newCellData.temperature || '',
+          humidity: newCellData.humidity || '',
+          ventilation: newCellData.ventilation || '',
+          sensorStatus: newCellData.sensorStatus || '',
+          electronicScale: newCellData.electronicScale || '',
+          dimensions: newCellData.dimensions || ''
+        });
+        
         // Update parent component
         if (onCellUpdate) {
           onCellUpdate(newCellData);

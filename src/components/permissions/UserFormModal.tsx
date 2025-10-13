@@ -213,6 +213,20 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
         (processedData as any).actualPassword = formData.password;
         // Ensure password is included in the request
         processedData.password = formData.password;
+        
+        // Store the new password in localStorage for UserDetailModal to access
+        if (userId) {
+          localStorage.setItem(`user_${userId}_password`, formData.password);
+          localStorage.setItem(`user_${userId}_password_updated`, new Date().toISOString());
+          
+          // Trigger storage event to notify UserDetailModal immediately
+          window.dispatchEvent(new StorageEvent('storage', {
+            key: `user_${userId}_password`,
+            newValue: formData.password,
+            oldValue: null,
+            storageArea: localStorage
+          }));
+        }
       }
       
       // console.log('Form data being submitted:', processedData);

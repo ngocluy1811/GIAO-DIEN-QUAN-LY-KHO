@@ -31,9 +31,24 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
       const userData = await userService.getUserById(userId);
       setUser(userData);
       
-      // Use stored actual password if available, otherwise use default mapping
-      if ((userData as any).actualPassword) {
-        // Use the stored actual password
+      // Check for recently updated password in localStorage first
+      const storedPassword = localStorage.getItem(`user_${userId}_password`);
+      const passwordUpdatedAt = localStorage.getItem(`user_${userId}_password_updated`);
+      
+      if (storedPassword && passwordUpdatedAt) {
+        const updateTime = new Date(passwordUpdatedAt);
+        const now = new Date();
+        const timeDiff = now.getTime() - updateTime.getTime();
+        
+        // If password was updated within last 10 minutes, show the new password
+        if (timeDiff < 10 * 60 * 1000) {
+          setActualPassword(storedPassword);
+        } else {
+          // Password is too old, use default logic
+          setActualPassword('defaultPassword123');
+        }
+      } else if ((userData as any).actualPassword) {
+        // Use the stored actual password from user data
         setActualPassword((userData as any).actualPassword);
       } else {
         // Check if user has been updated recently (within last 5 minutes)
@@ -86,6 +101,39 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
     loadCompanies();
   }, [userId]);
 
+  // Listen for password updates
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (userId && e.key === `user_${userId}_password` && e.newValue) {
+        setActualPassword(e.newValue);
+      }
+    };
+
+    // Listen for storage events
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Also check for password updates immediately when modal opens
+    if (userId) {
+      const storedPassword = localStorage.getItem(`user_${userId}_password`);
+      const passwordUpdatedAt = localStorage.getItem(`user_${userId}_password_updated`);
+      
+      if (storedPassword && passwordUpdatedAt) {
+        const updateTime = new Date(passwordUpdatedAt);
+        const now = new Date();
+        const timeDiff = now.getTime() - updateTime.getTime();
+        
+        // If password was updated within last 10 minutes, show it immediately
+        if (timeDiff < 10 * 60 * 1000) {
+          setActualPassword(storedPassword);
+        }
+      }
+    }
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [userId]);
+
   const getDepartmentName = (departmentId?: number) => {
     if (!departmentId) return 'Chưa xác định';
     const department = departments.find(d => d.id === departmentId);
@@ -133,8 +181,22 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
     
     try {
       await userService.resetUserPassword(userId);
-      setActualPassword('defaultPassword123');
+      const newPassword = 'defaultPassword123';
+      setActualPassword(newPassword);
       setShowPassword(true);
+      
+      // Update localStorage to reflect the reset password
+      localStorage.setItem(`user_${userId}_password`, newPassword);
+      localStorage.setItem(`user_${userId}_password_updated`, new Date().toISOString());
+      
+      // Trigger storage event to notify other components
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: `user_${userId}_password`,
+        newValue: newPassword,
+        oldValue: null,
+        storageArea: localStorage
+      }));
+      
       toast.success('Mật khẩu đã được đặt lại thành công!', {
         description: 'Mật khẩu mới: defaultPassword123',
         duration: 5000,

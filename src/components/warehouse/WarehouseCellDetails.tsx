@@ -36,6 +36,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
     staff: true,
     activity: true
   });
+  const [refreshKey, setRefreshKey] = useState(0);
   // Create a local copy of cell data that we can modify
   const [cellData, setCellData] = useState({
     ...cell
@@ -54,6 +55,18 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
       ...cell
     });
   }, [cell]);
+
+  // Debug effect to track cellData changes
+  useEffect(() => {
+    console.log('🔄 cellData changed:', {
+      temperature: cellData.temperature,
+      humidity: cellData.humidity,
+      ventilation: cellData.ventilation,
+      sensorStatus: cellData.sensorStatus,
+      electronicScale: cellData.electronicScale,
+      dimensions: cellData.dimensions
+    });
+  }, [cellData.temperature, cellData.humidity, cellData.ventilation, cellData.sensorStatus, cellData.electronicScale, cellData.dimensions]);
 
   // Load cell products when component mounts or cell changes
   useEffect(() => {
@@ -253,16 +266,21 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           expiryDate: isEmpty ? null : (updatedCell.expiryDate || cellData.expiryDate),
           supplier: isEmpty ? null : (updatedCell.supplier || cellData.supplier),
           lastUpdated: updatedCell.lastUpdated || cellData.lastUpdated,
+          // Environment fields - use updatedCell values first, then fallback to cellData
           temperature: updatedCell.temperature || cellData.temperature,
           humidity: updatedCell.humidity || cellData.humidity,
           ventilation: updatedCell.ventilation || cellData.ventilation,
           sensorStatus: updatedCell.sensorStatus || cellData.sensorStatus,
           electronicScale: updatedCell.electronicScale || cellData.electronicScale,
+          dimensions: updatedCell.dimensions || cellData.dimensions,
           staffResponsible: updatedCell.staffResponsible || cellData.staffResponsible,
           activities: updatedCell.activities || cellData.activities || []
         };
         
         setCellData(newCellData);
+        
+        // Force re-render by updating refresh key
+        setRefreshKey(prev => prev + 1);
         
         // Debug: Log updated cell data
         console.log('✅ Cell data refreshed:', {
@@ -284,6 +302,27 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
           sensorStatus: newCellData.sensorStatus || '',
           electronicScale: newCellData.electronicScale || ''
         });
+        
+        // Force re-render by updating cellData again after a short delay
+        setTimeout(() => {
+          setCellData((prevData: any) => {
+            const updatedData = {
+              ...prevData,
+              ...newCellData,
+              // Force update timestamp to trigger re-render
+              lastUpdated: new Date().toISOString()
+            };
+            console.log('🔄 Force updating cellData:', {
+              temperature: updatedData.temperature,
+              humidity: updatedData.humidity,
+              ventilation: updatedData.ventilation,
+              sensorStatus: updatedData.sensorStatus,
+              electronicScale: updatedData.electronicScale,
+              dimensions: updatedData.dimensions
+            });
+            return updatedData;
+          });
+        }, 100);
         
         console.log('🔄 FormData updated with new values:', {
           temperature: newCellData.temperature || '',
@@ -1782,7 +1821,7 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
   }, [loadAvailableProducts]);
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+      <div key={refreshKey} className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="bg-indigo-600 text-white p-4 rounded-t-lg flex justify-between items-center">
           <h2 className="text-lg font-semibold flex items-center">
@@ -1881,14 +1920,17 @@ const WarehouseCellDetails: React.FC<WarehouseCellDetailsProps> = ({
                   <div className="flex justify-between">
                     <span className="text-gray-600">Nhiệt độ:</span>
                     {isEditing ? <input type="text" name="temperature" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.temperature} onChange={handleInputChange} placeholder="26°C" /> : <span className="font-medium flex items-center">
-                      {cellData.temperature || 'Chưa có thông tin'}°C
+                      {(() => {
+                        console.log('🌡️ Rendering temperature:', cellData.temperature);
+                        return cellData.temperature || 'Chưa có thông tin';
+                      })()}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
                     </span>}
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Độ ẩm:</span>
                     {isEditing ? <input type="text" name="humidity" className="border border-gray-300 rounded px-2 py-1 text-sm w-20 text-right" value={formData.humidity} onChange={handleInputChange} placeholder="53%" /> : <span className="font-medium flex items-center">
-                      {cellData.humidity || 'Chưa có thông tin'}%
+                      {cellData.humidity || 'Chưa có thông tin'}
                       <CheckIcon className="h-4 w-4 text-green-500 ml-1" />
                     </span>}
                   </div>

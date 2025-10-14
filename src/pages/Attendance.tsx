@@ -237,11 +237,9 @@ const Attendance: React.FC = () => {
 
       for (const employeeId of selectedEmployees) {
         try {
-          // Check if employee already checked in on selected date
-          const selectedDate = dateFilter || new Date().toISOString().split('T')[0];
+          // Check if employee already checked in today
           const existingRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
-            record.date === selectedDate &&
             record.checkIn && 
             record.checkIn !== ''
           );
@@ -249,13 +247,13 @@ const Attendance: React.FC = () => {
           if (existingRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Đã chấm công vào ngày ${selectedDate}`);
+            toast.warning(`${employeeName}: Đã chấm công vào hôm nay`);
             errorCount++;
             continue;
           }
 
           const response = await apiService.post('/attendance/check-in', {
-            employeeId: parseInt(employeeId),
+            userId: parseInt(employeeId),
             checkInTime: currentTime,
             date: dateFilter || new Date().toISOString().split('T')[0]
           });
@@ -339,11 +337,9 @@ const Attendance: React.FC = () => {
 
       for (const employeeId of selectedEmployees) {
         try {
-          // Check if employee already checked out on selected date
-          const selectedDate = dateFilter || new Date().toISOString().split('T')[0];
+          // Check if employee already checked out today
           const existingRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
-            record.date === selectedDate &&
             record.checkOut && 
             record.checkOut !== ''
           );
@@ -351,15 +347,14 @@ const Attendance: React.FC = () => {
           if (existingRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Đã chấm công ra ngày ${selectedDate}`);
+            toast.warning(`${employeeName}: Đã chấm công ra hôm nay`);
             errorCount++;
             continue;
           }
 
-          // Check if employee has checked in on selected date
+          // Check if employee has checked in today
           const checkInRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
-            record.date === selectedDate &&
             record.checkIn && 
             record.checkIn !== ''
           );
@@ -367,15 +362,15 @@ const Attendance: React.FC = () => {
           if (!checkInRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Chưa chấm công vào ngày ${selectedDate}`);
+            toast.warning(`${employeeName}: Chưa chấm công vào hôm nay`);
             errorCount++;
             continue;
           }
 
           const response = await apiService.post('/attendance/check-out', {
-            employeeId: parseInt(employeeId),
+            userId: parseInt(employeeId),
             checkOutTime: currentTime,
-            date: dateFilter || new Date().toISOString().split('T')[0]
+            date: new Date().toISOString().split('T')[0]
           });
 
           if ((response as any).success) {
@@ -458,9 +453,9 @@ const Attendance: React.FC = () => {
       
       // Call API to check in
       const response = await apiService.post('/attendance/check-in', {
-        userId: currentUser.id,
+        employeeId: currentUser.id,
         checkInTime: timeString,
-        date: dateFilter || now.toISOString().split('T')[0]
+        date: now.toISOString().split('T')[0]
       }) as any;
 
       if (response.success) {
@@ -496,9 +491,9 @@ const Attendance: React.FC = () => {
       
       // Call API to check out
       const response = await apiService.post('/attendance/check-out', {
-        userId: currentUser.id,
+        employeeId: currentUser.id,
         checkOutTime: timeString,
-        date: dateFilter || now.toISOString().split('T')[0]
+        date: now.toISOString().split('T')[0]
       }) as any;
 
       if (response.success) {

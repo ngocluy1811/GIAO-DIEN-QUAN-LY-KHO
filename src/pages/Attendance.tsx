@@ -36,7 +36,7 @@ const Attendance: React.FC = () => {
   const [bulkActionType, setBulkActionType] = useState<'checkin' | 'checkout' | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-  const [dateFilter, setDateFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState(new Date().toISOString().split('T')[0]); // Default to today
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -61,7 +61,9 @@ const Attendance: React.FC = () => {
     const fetchAttendanceData = async () => {
       try {
         setLoading(true);
-        const response = await apiService.get('/attendance/records') as any;
+        // Send today's date as default filter
+        const today = new Date().toISOString().split('T')[0];
+        const response = await apiService.get(`/attendance/records?date=${today}`) as any;
         if (response.success && response.data) {
           // Map API data to frontend format
           const mappedRecords = response.data.map((record: any) => {
@@ -105,6 +107,58 @@ const Attendance: React.FC = () => {
 
     fetchAttendanceData();
   }, []);
+
+  // Reload data when date filter changes
+  useEffect(() => {
+    const fetchAttendanceData = async () => {
+      try {
+        setLoading(true);
+        const response = await apiService.get(`/attendance/records?date=${dateFilter}`) as any;
+        if (response.success && response.data) {
+          // Map API data to frontend format
+          const mappedRecords = response.data.map((record: any) => {
+            // Find employee info from employees array
+            const employee = employees.find(emp => 
+              (emp.Id || emp.id) === record.UserId || 
+              (emp.Id || emp.id) === record.EmployeeId ||
+              (emp.Id || emp.id) === record.employeeId
+            );
+            
+            return {
+              id: record.Id,
+              userId: record.UserId,
+              employeeId: record.EmployeeId || record.employeeId || record.UserId || '',
+              employeeName: employee ? (employee.Name || employee.name || employee.FullName || employee.fullName) : (record.EmployeeName || record.employeeName || 'Nhân viên'),
+              department: employee ? (employee.Department || employee.department || employee.DepartmentName || employee.departmentName) : (record.Department || record.department || 'Chưa phân công'),
+              position: employee ? (employee.Position || employee.position || employee.JobTitle || employee.jobTitle) : (record.Position || record.position || 'Employee'),
+              date: record.Date || record.date || '',
+              checkIn: record.CheckIn || record.checkIn || '',
+              checkOut: record.CheckOut || record.checkOut || '',
+              status: record.Status || record.status || 'present',
+              overtime: record.Overtime || record.overtime || 0,
+              overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+              overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+              notes: record.Notes || record.notes || ''
+            };
+          });
+          setRecords(mappedRecords);
+        } else {
+          toast.error('Không thể tải dữ liệu chấm công');
+          setRecords([]);
+        }
+      } catch (error) {
+        console.error('Failed to fetch attendance data:', error);
+        toast.error('Lỗi khi tải dữ liệu chấm công');
+        setRecords([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (dateFilter) {
+      fetchAttendanceData();
+    }
+  }, [dateFilter, employees]);
 
   // Handle employee selection
   const handleEmployeeSelection = (employeeId: string, checked: boolean) => {
@@ -553,14 +607,14 @@ const Attendance: React.FC = () => {
             <div className="flex items-end">
               <button
                 onClick={() => {
-                  setDateFilter('');
+                  setDateFilter(new Date().toISOString().split('T')[0]); // Reset to today
                   setDepartmentFilter('');
                   setStatusFilter('');
                   setCurrentPage(1);
                 }}
                 className="w-full px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500"
               >
-                Xóa bộ lọc
+                Về hôm nay
               </button>
             </div>
           </div>

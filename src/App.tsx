@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { BoxIcon } from 'lucide-react';
 import Register from './pages/Register';
-import Dashboard from './pages/DashboardWithAPI';
+import Dashboard from './pages/Dashboard';
 import WarehouseManagement from './pages/WarehouseManagement';
 import ProductionManagement from './pages/ProductionManagement';
 import EmployeeManagement from './pages/EmployeeManagement';

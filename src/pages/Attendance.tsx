@@ -522,7 +522,32 @@ const Attendance: React.FC = () => {
         // Reload data
         const fetchResponse = await apiService.get('/attendance/records') as any;
         if (fetchResponse.success && fetchResponse.data) {
-          setRecords(fetchResponse.data);
+          const mappedRecords = fetchResponse.data.map((record: any) => {
+            // Find employee info from employees array
+            const employee = employees.find(emp => 
+              (emp.Id || emp.id) === record.UserId || 
+              (emp.Id || emp.id) === record.EmployeeId ||
+              (emp.Id || emp.id) === record.employeeId
+            );
+            
+            return {
+              id: record.Id,
+              userId: record.UserId,
+              employeeId: record.EmployeeId || record.employeeId || record.UserId || '',
+              employeeName: employee ? (employee.Name || employee.name || employee.FullName || employee.fullName) : (record.EmployeeName || record.employeeName || 'Nhân viên'),
+              department: employee ? (employee.Department || employee.department || employee.DepartmentName || employee.departmentName) : (record.Department || record.department || 'Chưa phân công'),
+              position: employee ? (employee.Position || employee.position || employee.JobTitle || employee.jobTitle) : (record.Position || record.position || 'Employee'),
+              date: record.Date || record.date || '',
+              checkIn: record.CheckIn || record.checkIn || '',
+              checkOut: record.CheckOut || record.checkOut || '',
+              status: record.Status || record.status || 'present',
+              overtime: record.Overtime || record.overtime || 0,
+              overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+              overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+              notes: record.Notes || record.notes || ''
+            };
+          });
+          setRecords(mappedRecords);
         }
       } else {
         console.error('Check-out failed:', response);

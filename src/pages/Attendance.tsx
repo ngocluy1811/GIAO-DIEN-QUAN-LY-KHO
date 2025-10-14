@@ -36,6 +36,9 @@ const Attendance: React.FC = () => {
   const [bulkActionType, setBulkActionType] = useState<'checkin' | 'checkout' | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [dateFilter, setDateFilter] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
   // Load employees from API
   useEffect(() => {
@@ -61,22 +64,31 @@ const Attendance: React.FC = () => {
         const response = await apiService.get('/attendance/records') as any;
         if (response.success && response.data) {
           // Map API data to frontend format
-          const mappedRecords = response.data.map((record: any) => ({
-            id: record.Id,
-            userId: record.UserId,
-            employeeId: record.EmployeeId || record.employeeId || '',
-            employeeName: record.EmployeeName || record.employeeName || 'N/A',
-            department: record.Department || record.department || 'N/A',
-            position: record.Position || record.position || 'N/A',
-            date: record.Date || record.date || '',
-            checkIn: record.CheckIn || record.checkIn || '',
-            checkOut: record.CheckOut || record.checkOut || '',
-            status: record.Status || record.status || 'present',
-            overtime: record.Overtime || record.overtime || 0,
-            overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
-            overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
-            notes: record.Notes || record.notes || ''
-          }));
+          const mappedRecords = response.data.map((record: any) => {
+            // Find employee info from employees array
+            const employee = employees.find(emp => 
+              (emp.Id || emp.id) === record.UserId || 
+              (emp.Id || emp.id) === record.EmployeeId ||
+              (emp.Id || emp.id) === record.employeeId
+            );
+            
+            return {
+              id: record.Id,
+              userId: record.UserId,
+              employeeId: record.EmployeeId || record.employeeId || record.UserId || '',
+              employeeName: employee ? (employee.Name || employee.name || employee.FullName || employee.fullName) : (record.EmployeeName || record.employeeName || 'Nhân viên'),
+              department: employee ? (employee.Department || employee.department || employee.DepartmentName || employee.departmentName) : (record.Department || record.department || 'Chưa phân công'),
+              position: employee ? (employee.Position || employee.position || employee.JobTitle || employee.jobTitle) : (record.Position || record.position || 'Employee'),
+              date: record.Date || record.date || '',
+              checkIn: record.CheckIn || record.checkIn || '',
+              checkOut: record.CheckOut || record.checkOut || '',
+              status: record.Status || record.status || 'present',
+              overtime: record.Overtime || record.overtime || 0,
+              overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+              overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+              notes: record.Notes || record.notes || ''
+            };
+          });
           setRecords(mappedRecords);
         } else {
           toast.error('Không thể tải dữ liệu chấm công');
@@ -133,15 +145,28 @@ const Attendance: React.FC = () => {
     setBulkActionType(null);
   };
 
+  // Filter records based on filters
+  const filteredRecords = records.filter(record => {
+    const matchesDate = !dateFilter || record.date === dateFilter;
+    const matchesDepartment = !departmentFilter || record.department.toLowerCase().includes(departmentFilter.toLowerCase());
+    const matchesStatus = !statusFilter || record.status === statusFilter;
+    return matchesDate && matchesDepartment && matchesStatus;
+  });
+
   // Pagination logic
-  const totalPages = Math.ceil(records.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentRecords = records.slice(startIndex, endIndex);
+  const currentRecords = filteredRecords.slice(startIndex, endIndex);
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dateFilter, departmentFilter, statusFilter]);
 
   // Bulk check in/out functions
   const handleBulkCheckIn = async () => {
@@ -485,8 +510,60 @@ const Attendance: React.FC = () => {
         </div>
 
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">Bản ghi chấm công</h3>
-          <p className="text-gray-600">Tổng cộng: {records.length} bản ghi</p>
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-medium text-gray-900">Bản ghi chấm công</h3>
+            <p className="text-gray-600">Tổng cộng: {filteredRecords.length} bản ghi</p>
+          </div>
+          
+          {/* Filters */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lọc theo ngày</label>
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lọc theo phòng ban</label>
+              <input
+                type="text"
+                placeholder="Nhập tên phòng ban..."
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Lọc theo trạng thái</label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="">Tất cả trạng thái</option>
+                <option value="present">Có mặt</option>
+                <option value="absent">Vắng mặt</option>
+                <option value="late">Muộn</option>
+                <option value="leave">Nghỉ phép</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <button
+                onClick={() => {
+                  setDateFilter('');
+                  setDepartmentFilter('');
+                  setStatusFilter('');
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500"
+              >
+                Xóa bộ lọc
+              </button>
+            </div>
+          </div>
           
           {/* Hướng dẫn sử dụng */}
           {selectedEmployees.size === 0 && (
@@ -594,10 +671,10 @@ const Attendance: React.FC = () => {
           )}
 
           {/* Pagination */}
-          {records.length > 0 && totalPages > 1 && (
+          {filteredRecords.length > 0 && totalPages > 1 && (
             <div className="flex items-center justify-between mt-6">
               <div className="text-sm text-gray-700">
-                Hiển thị {startIndex + 1} đến {Math.min(endIndex, records.length)} trong tổng số {records.length} bản ghi
+                Hiển thị {startIndex + 1} đến {Math.min(endIndex, filteredRecords.length)} trong tổng số {filteredRecords.length} bản ghi
               </div>
               <div className="flex space-x-2">
                 <button

@@ -414,11 +414,11 @@ class ApiService {
       monthlySales: any[];
       topProducts: any[];
       warehouseUtilization: any[];
-    }>('/dashboard/stats');
+    }>('/dashboard/summary');
   }
 
   async getRecentActivities() {
-    return this.get('/dashboard/activities');
+    return this.get('/dashboard/recent-activities');
   }
 
   // Notifications endpoints

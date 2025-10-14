@@ -58,7 +58,7 @@ class DashboardService {
   // Lấy dữ liệu tổng quan
   async getOverview(): Promise<OverviewData> {
     try {
-      const response = await apiService.get('/dashboard/overview') as any;
+      const response = await apiService.get('/dashboard/summary') as any;
       if (response.success) {
         return response.data;
       } else {

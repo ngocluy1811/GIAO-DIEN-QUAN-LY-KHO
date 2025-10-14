@@ -920,6 +920,29 @@ export const PermissionProvider: React.FC<{
   const [roles, setRoles] = useState<Role[]>(defaultRoles);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
+  // Filter roles based on current user role
+  const getFilteredRoles = (): Role[] => {
+    if (!currentUserRole) return defaultRoles;
+    
+    // Team leader should not see admin role
+    if (currentUserRole === 'TeamLeader' || currentUserRole === 'team_leader' || currentUserRole === 'Team_Leader') {
+      return defaultRoles.filter(role => role.id !== 'admin');
+    }
+    
+    // Sales role should not see admin role
+    if (currentUserRole === 'sales' || currentUserRole === 'Sales') {
+      return defaultRoles.filter(role => role.id !== 'admin');
+    }
+    
+    // Warehouse role should not see admin role
+    if (currentUserRole === 'warehouse' || currentUserRole === 'Warehouse') {
+      return defaultRoles.filter(role => role.id !== 'admin');
+    }
+    
+    // Admin can see all roles
+    return defaultRoles;
+  };
   const {
     currentUser
   } = useUser();
@@ -1119,7 +1142,7 @@ export const PermissionProvider: React.FC<{
   }, [currentUser]);
   return <PermissionContext.Provider value={{
     users,
-    roles,
+    roles: getFilteredRoles(),
     currentUserRole,
     hasPermission,
     isButtonVisible,

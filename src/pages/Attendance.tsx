@@ -467,7 +467,7 @@ const Attendance: React.FC = () => {
       
       // Call API to check in
       const response = await apiService.post('/attendance/check-in', {
-        userId: currentUser.id,
+        userId: parseInt(currentUser.id.toString()),
         checkInTime: timeString,
         date: dateFilter || now.toISOString().split('T')[0]
       }) as any;
@@ -505,7 +505,7 @@ const Attendance: React.FC = () => {
       
       // Call API to check out
       const requestData = {
-        userId: currentUser.id,
+        userId: parseInt(currentUser.id.toString()),
         checkOutTime: timeString,
         date: dateFilter || now.toISOString().split('T')[0]
       };

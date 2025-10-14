@@ -1144,6 +1144,7 @@ export const PermissionProvider: React.FC<{
     users,
     roles: getFilteredRoles(),
     currentUserRole,
+    permissionsLoaded,
     hasPermission,
     isButtonVisible,
     canUserAccessRoute,

@@ -504,11 +504,17 @@ const Attendance: React.FC = () => {
       const timeString = now.toTimeString().split(' ')[0].substring(0, 5);
       
       // Call API to check out
-      const response = await apiService.post('/attendance/check-out', {
+      const requestData = {
         userId: currentUser.id,
         checkOutTime: timeString,
         date: dateFilter || now.toISOString().split('T')[0]
-      }) as any;
+      };
+      
+      console.log('Check-out request data:', requestData);
+      console.log('Current user:', currentUser);
+      console.log('Date filter:', dateFilter);
+      
+      const response = await apiService.post('/attendance/check-out', requestData) as any;
 
       if (response.success) {
         toast.success(`Chấm công ra lúc ${timeString} thành công!`);
@@ -519,10 +525,12 @@ const Attendance: React.FC = () => {
           setRecords(fetchResponse.data);
         }
       } else {
+        console.error('Check-out failed:', response);
         toast.error('Lỗi khi chấm công ra');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Check out error:', error);
+      console.error('Error details:', error.response?.data);
       toast.error('Lỗi khi chấm công ra');
     } finally {
       setLoading(false);

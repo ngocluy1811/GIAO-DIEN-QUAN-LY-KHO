@@ -237,9 +237,11 @@ const Attendance: React.FC = () => {
 
       for (const employeeId of selectedEmployees) {
         try {
-          // Check if employee already checked in today
+          // Check if employee already checked in on selected date
+          const selectedDate = dateFilter || new Date().toISOString().split('T')[0];
           const existingRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
+            record.date === selectedDate &&
             record.checkIn && 
             record.checkIn !== ''
           );
@@ -247,7 +249,7 @@ const Attendance: React.FC = () => {
           if (existingRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Đã chấm công vào hôm nay`);
+            toast.warning(`${employeeName}: Đã chấm công vào ngày ${selectedDate}`);
             errorCount++;
             continue;
           }
@@ -337,9 +339,11 @@ const Attendance: React.FC = () => {
 
       for (const employeeId of selectedEmployees) {
         try {
-          // Check if employee already checked out today
+          // Check if employee already checked out on selected date
+          const selectedDate = dateFilter || new Date().toISOString().split('T')[0];
           const existingRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
+            record.date === selectedDate &&
             record.checkOut && 
             record.checkOut !== ''
           );
@@ -347,14 +351,15 @@ const Attendance: React.FC = () => {
           if (existingRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Đã chấm công ra hôm nay`);
+            toast.warning(`${employeeName}: Đã chấm công ra ngày ${selectedDate}`);
             errorCount++;
             continue;
           }
 
-          // Check if employee has checked in today
+          // Check if employee has checked in on selected date
           const checkInRecord = records.find(record => 
             record.userId?.toString() === employeeId && 
+            record.date === selectedDate &&
             record.checkIn && 
             record.checkIn !== ''
           );
@@ -362,7 +367,7 @@ const Attendance: React.FC = () => {
           if (!checkInRecord) {
             const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
             const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Chưa chấm công vào hôm nay`);
+            toast.warning(`${employeeName}: Chưa chấm công vào ngày ${selectedDate}`);
             errorCount++;
             continue;
           }
@@ -370,7 +375,7 @@ const Attendance: React.FC = () => {
           const response = await apiService.post('/attendance/check-out', {
             userId: parseInt(employeeId),
             checkOutTime: currentTime,
-            date: new Date().toISOString().split('T')[0]
+            date: dateFilter || new Date().toISOString().split('T')[0]
           });
 
           if ((response as any).success) {
@@ -408,22 +413,31 @@ const Attendance: React.FC = () => {
         // Reload data
         const response = await apiService.get('/attendance/records') as any;
         if (response.success && response.data) {
-          const mappedRecords = response.data.map((record: any) => ({
-            id: record.Id,
-            userId: record.UserId,
-            employeeId: record.EmployeeId || record.employeeId || '',
-            employeeName: record.EmployeeName || record.employeeName || 'N/A',
-            department: record.Department || record.department || 'N/A',
-            position: record.Position || record.position || 'N/A',
-            date: record.Date || record.date || '',
-            checkIn: record.CheckIn || record.checkIn || '',
-            checkOut: record.CheckOut || record.checkOut || '',
-            status: record.Status || record.status || 'present',
-            overtime: record.Overtime || record.overtime || 0,
-            overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
-            overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
-            notes: record.Notes || record.notes || ''
-          }));
+          const mappedRecords = response.data.map((record: any) => {
+            // Find employee info from employees array
+            const employee = employees.find(emp => 
+              (emp.Id || emp.id) === record.UserId || 
+              (emp.Id || emp.id) === record.EmployeeId ||
+              (emp.Id || emp.id) === record.employeeId
+            );
+            
+            return {
+              id: record.Id,
+              userId: record.UserId,
+              employeeId: record.EmployeeId || record.employeeId || record.UserId || '',
+              employeeName: employee ? (employee.Name || employee.name || employee.FullName || employee.fullName) : (record.EmployeeName || record.employeeName || 'Nhân viên'),
+              department: employee ? (employee.Department || employee.department || employee.DepartmentName || employee.departmentName) : (record.Department || record.department || 'Chưa phân công'),
+              position: employee ? (employee.Position || employee.position || employee.JobTitle || employee.jobTitle) : (record.Position || record.position || 'Employee'),
+              date: record.Date || record.date || '',
+              checkIn: record.CheckIn || record.checkIn || '',
+              checkOut: record.CheckOut || record.checkOut || '',
+              status: record.Status || record.status || 'present',
+              overtime: record.Overtime || record.overtime || 0,
+              overtimeStart: record.OvertimeStartTime || record.overtimeStart || '',
+              overtimeEnd: record.OvertimeEndTime || record.overtimeEnd || '',
+              notes: record.Notes || record.notes || ''
+            };
+          });
           setRecords(mappedRecords);
         }
       }

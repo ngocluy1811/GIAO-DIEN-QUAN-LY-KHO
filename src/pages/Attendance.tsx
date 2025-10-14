@@ -356,21 +356,8 @@ const Attendance: React.FC = () => {
             continue;
           }
 
-          // Check if employee has checked in on selected date
-          const checkInRecord = records.find(record => 
-            record.userId?.toString() === employeeId && 
-            record.date === selectedDate &&
-            record.checkIn && 
-            record.checkIn !== ''
-          );
-          
-          if (!checkInRecord) {
-            const employee = employees.find(emp => (emp.Id || emp.id).toString() === employeeId);
-            const employeeName = employee ? (employee.Name || employee.name || 'N/A') : `ID ${employeeId}`;
-            toast.warning(`${employeeName}: Chưa chấm công vào ngày ${selectedDate}`);
-            errorCount++;
-            continue;
-          }
+          // For bulk check-out, allow check-out even without check-in
+          // Only check if employee is selected
 
           const response = await apiService.post('/attendance/check-out', {
             userId: parseInt(employeeId),
